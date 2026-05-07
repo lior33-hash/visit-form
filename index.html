@@ -8,6 +8,7 @@
 <title>פיקוח הקמה</title>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root {
   --bg:       #07111f;
@@ -661,6 +662,14 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
       <div style="margin-top:4px">
         <button class="btn btn-full" style="background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);color:var(--red)" onclick="openPanel('findings')">
           ⚠️ הוסף ממצא / ליקוי
+        </button>
+      </div>
+
+      <!-- FINISH VISIT -->
+      <div style="margin-top:10px">
+        <button class="btn btn-full" onclick="finishVisit()"
+          style="background:linear-gradient(135deg,#27ae60,#1e8449);color:#fff;font-size:15px;padding:16px;border-radius:14px;box-shadow:0 4px 20px rgba(39,174,96,.3)">
+          ✅ סיים ביקור ושמור PDF
         </button>
       </div>
 
@@ -1466,156 +1475,332 @@ async function shareNative() { await doCopyText(); }
 
 // ── EXPORT PDF ─────────────────────────────────
 async function exportPDF() {
-  showToast('⏳ מייצר PDF...');
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation:'p', unit:'mm', format:'a4' });
-  const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
-  const mg = 14;
-  let y = mg;
+  showToast('⏳ מייצר דוח PDF בעברית...');
 
-  const np = () => { doc.addPage(); y = mg; };
-  const cy = n => { if (y + n > H - mg) np(); };
+  const proj  = document.getElementById('hf_project').value   || '—';
+  const date  = document.getElementById('hf_date').value      || '—';
+  const insp  = document.getElementById('hf_inspector').value || '—';
+  const phase = document.getElementById('hf_phase').value     || '—';
+  const cont  = document.getElementById('hf_contractor').value|| '—';
+  const weather = document.getElementById('hf_weather').value || '—';
 
-  // Cover
-  doc.setFillColor(10,22,40); doc.rect(0,0,W,H,'F');
-  doc.setFillColor(0,198,224); doc.rect(0,H-6,W,6,'F');
-  doc.setFillColor(26,45,66); doc.rect(mg,40,W-2*mg,70,'F');
-  doc.setDrawColor(0,198,224); doc.setLineWidth(0.5); doc.rect(mg,40,W-2*mg,70,'S');
-  doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(22);
-  doc.text('CONSTRUCTION INSPECTION REPORT', W/2, 62, {align:'center'});
-  doc.setFontSize(14); doc.setTextColor(180,220,240);
-  doc.text('Wastewater Treatment Plant', W/2, 74, {align:'center'});
-  doc.setFontSize(10); doc.setTextColor(100,160,200);
-  const proj = document.getElementById('hf_project').value || '—';
-  const insp = document.getElementById('hf_inspector').value || '—';
-  const date = document.getElementById('hf_date').value || '—';
-  doc.text(`Project: ${proj}`, W/2, 86, {align:'center'});
-  doc.text(`Inspector: ${insp}   |   Date: ${date}`, W/2, 94, {align:'center'});
-  doc.text(`Phase: ${document.getElementById('hf_phase').value}`, W/2, 102, {align:'center'});
+  // ── המר סרטון ל-screenshot ──
+  function videoThumb(url) {
+    return new Promise(resolve => {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'metadata';
+      const capture = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = v.videoWidth||320; c.height = v.videoHeight||240;
+          c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+          const d = c.toDataURL('image/jpeg',0.85);
+          resolve(d.length>1000?d:null);
+        } catch(e){resolve(null);}
+      };
+      v.onseeked = capture;
+      v.onloadedmetadata = () => { v.currentTime=0.5; };
+      v.onerror = ()=>resolve(null);
+      setTimeout(()=>resolve(null),5000);
+      v.src=url; v.load();
+    });
+  }
 
-  // Sections
-  doc.addPage(); y = mg;
-  SECTIONS.forEach((sec, si) => {
-    cy(18);
-    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
-    doc.setFillColor(0,198,224); doc.rect(mg,y,3,8,'F');
-    doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(10);
-    doc.text(`${sec.title}`, mg+6, y+5.5);
-    y += 10;
+  // ── בנה תמונות מדיה ──
+  async function buildMediaImgs(mediaItems) {
+    const out = [];
+    let n = 1;
+    for (const m of mediaItems) {
+      const src = m.type==='image' ? m.dataUrl : await videoThumb(m.dataUrl);
+      if (src) out.push({src, n, isVideo: m.type==='video', name: m.name||''});
+      n++;
+    }
+    return out;
+  }
 
-    // Table
-    const cols = [8,8,8,W-2*mg-24];
-    doc.setFillColor(15,35,60);
-    doc.rect(mg,y,W-2*mg,5.5,'F');
-    doc.setTextColor(180,210,240); doc.setFontSize(7.5); doc.setFont('helvetica','bold');
-    doc.text('OK',mg+1,y+3.8); doc.text('FAIL',mg+9,y+3.8); doc.text('N/A',mg+18,y+3.8);
-    doc.text('Inspection Item',mg+27,y+3.8);
-    y += 5.5;
-
-    sec.items.forEach((item,ii) => {
-      cy(6);
-      const key=`${si}_${ii}`, val=state.checks[key]||'';
-      const bg = ii%2===0?[240,246,252]:[252,254,255];
-      doc.setFillColor(...bg); doc.rect(mg,y,W-2*mg,6,'F');
-      ['ok','fail','na'].forEach((v,vi) => {
-        const x=mg+vi*8+1, chk=val===v;
-        if (chk) {
-          const cl={ok:[39,174,96],fail:[231,76,60],na:[100,140,180]};
-          doc.setFillColor(...cl[v]); doc.roundedRect(x,y+1,5.5,4,1,1,'F');
-          doc.setTextColor(255,255,255); doc.setFontSize(6);
-          doc.text(v==='ok'?'✓':v==='fail'?'✗':'N/A',x+0.5,y+4.2);
-        } else {
-          doc.setDrawColor(190,210,230); doc.roundedRect(x,y+1,5.5,4,1,1,'S');
-        }
+  // ── בנה HTML לדוח ──
+  async function buildReportHTML() {
+    // חישוב סטטיסטיקות
+    let totalOk=0, totalFail=0, totalNa=0;
+    SECTIONS.forEach((sec,si)=>{
+      sec.items.forEach((_,ii)=>{
+        const v=state.checks[`${si}_${ii}`]||'';
+        if(v==='ok') totalOk++;
+        if(v==='fail') totalFail++;
+        if(v==='na') totalNa++;
       });
-      doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(8);
-      doc.text(item,mg+27,y+4.2,{maxWidth:W-2*mg-28});
-      y += 6;
     });
 
-    if (sec.meas) {
-      y += 2; cy(14);
-      const mw=(W-2*mg)/3;
-      doc.setFillColor(235,245,255); doc.rect(mg,y,W-2*mg,5,'F');
-      doc.setTextColor(30,96,145); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
-      doc.text('Measurement',mg+1,y+3.5); doc.text('Required',mg+mw+1,y+3.5); doc.text('Measured',mg+mw*2+1,y+3.5);
-      y+=5;
-      sec.meas.forEach((m,mi) => {
-        cy(5.5); const mk=`m_${si}_${mi}`;
-        const bg2=mi%2===0?[247,251,255]:[255,255,255];
-        doc.setFillColor(...bg2); doc.rect(mg,y,W-2*mg,5,'F');
-        doc.setTextColor(50,80,110); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
-        doc.text(m.l,mg+1,y+3.5,{maxWidth:mw-2});
-        doc.setTextColor(100,130,160); doc.text(m.r,mg+mw+1,y+3.5);
-        doc.setTextColor(20,60,100); doc.text(state.meas[mk]||'',mg+mw*2+1,y+3.5);
-        y+=5;
+    // מדיה
+    const allMedia = await buildMediaImgs(state.media);
+    const mediaGeneral = allMedia.filter((_,i)=>state.media[i].section===null);
+    const mediaBySec = SECTIONS.map((_,si)=>
+      allMedia.filter((_,i)=>state.media[i].section===si)
+    );
+
+    const css = `
+      @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&display=swap');
+      * { box-sizing:border-box; margin:0; padding:0; }
+      body { font-family:'Heebo',Arial,sans-serif; direction:rtl; background:#fff; color:#1a2d42; font-size:13px; }
+      .page { width:794px; min-height:1123px; padding:32px 36px; background:#fff; position:relative; }
+      .page-break { page-break-after:always; }
+
+      /* כותרת */
+      .cover { background:linear-gradient(160deg,#0d1e30,#1a3a5c); color:#fff; padding:60px 40px; text-align:center; min-height:400px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+      .cover h1 { font-size:28px; font-weight:800; color:#00c6e0; }
+      .cover h2 { font-size:18px; font-weight:600; color:#90e0ef; }
+      .cover .meta { background:rgba(255,255,255,.1); border:1px solid rgba(0,198,224,.3); border-radius:12px; padding:16px 24px; margin-top:20px; text-align:right; width:100%; max-width:500px; }
+      .cover .meta-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.1); font-size:13px; }
+      .cover .meta-row:last-child { border:none; }
+      .cover .meta-label { color:#90e0ef; font-weight:700; }
+      .cover .meta-val { color:#fff; }
+
+      /* כותרת סעיף */
+      .sec-header { background:#0d1e30; color:#00c6e0; font-size:14px; font-weight:800; padding:8px 14px; border-radius:8px 8px 0 0; margin-top:24px; border-right:4px solid #00c6e0; }
+
+      /* טבלת צ'קליסט */
+      .cl-table { width:100%; border-collapse:collapse; margin-bottom:4px; }
+      .cl-table thead tr { background:#1a3a5c; color:#90e0ef; font-size:11px; font-weight:700; }
+      .cl-table thead th { padding:6px 10px; text-align:right; }
+      .cl-table tbody tr:nth-child(even) { background:#f4f8fc; }
+      .cl-table tbody td { padding:6px 10px; border-bottom:1px solid #dde8f0; font-size:12px; }
+      .cl-table .chk { text-align:center; width:40px; font-size:14px; }
+      .ok-mark  { color:#27ae60; font-weight:800; }
+      .fail-mark{ color:#e74c3c; font-weight:800; }
+      .na-mark  { color:#7f8c8d; }
+
+      /* טבלת מדידות */
+      .meas-table { width:100%; border-collapse:collapse; margin:10px 0; }
+      .meas-table thead tr { background:#1e6091; color:#fff; font-size:11px; }
+      .meas-table thead th { padding:5px 10px; text-align:right; }
+      .meas-table tbody tr:nth-child(even) { background:#eaf3fb; }
+      .meas-table tbody td { padding:5px 10px; border-bottom:1px solid #cce0f0; font-size:12px; }
+      .meas-val { font-weight:700; color:#1a3a5c; }
+      .meas-req { color:#7f8c8d; font-style:italic; }
+
+      /* ממצאים */
+      .finding { border-radius:10px; padding:12px 14px; margin:8px 0; border-right:4px solid #ccc; }
+      .finding.high { background:#fdf2f2; border-color:#e74c3c; }
+      .finding.med  { background:#fef9f0; border-color:#f39c12; }
+      .finding.low  { background:#f2fdf5; border-color:#27ae60; }
+      .finding-title { font-weight:800; font-size:13px; margin-bottom:6px; }
+      .finding.high .finding-title { color:#e74c3c; }
+      .finding.med  .finding-title { color:#f39c12; }
+      .finding.low  .finding-title { color:#27ae60; }
+      .finding-meta { font-size:11px; color:#7f8c8d; margin-top:6px; }
+
+      /* מדיה */
+      .media-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+      .media-item { position:relative; break-inside:avoid; }
+      .media-item img { width:100%; border-radius:6px; border:2px solid #dde8f0; display:block; }
+      .media-num { position:absolute; top:5px; right:5px; background:#00c6e0; color:#0d1e30; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; }
+      .vid-tag { position:absolute; top:5px; left:5px; background:#e74c3c; color:#fff; font-size:9px; font-weight:700; padding:2px 7px; border-radius:10px; }
+      .media-cap { font-size:10px; color:#5a7a9a; margin-top:4px; text-align:center; }
+
+      /* סיכום */
+      .summary-box { background:#f0f8ff; border:1px solid #b0d8f0; border-radius:10px; padding:16px; margin:12px 0; }
+      .summary-box h3 { color:#1e6091; font-size:13px; font-weight:800; margin-bottom:8px; }
+      .stat-row { display:flex; gap:16px; margin:10px 0; }
+      .stat { flex:1; background:#fff; border:1px solid #dde8f0; border-radius:8px; padding:10px; text-align:center; }
+      .stat-num { font-size:28px; font-weight:800; }
+      .stat-lbl { font-size:10px; color:#7f8c8d; margin-top:2px; }
+      .ok-num { color:#27ae60; }
+      .fail-num { color:#e74c3c; }
+      .media-num-s { color:#00a8c6; }
+
+      /* פוטר */
+      .footer { text-align:center; color:#aaa; font-size:10px; padding-top:20px; border-top:1px solid #dde; margin-top:30px; }
+      .divider { height:1px; background:#dde8f0; margin:16px 0; }
+      .notes-box { background:#fffbf0; border:1px solid #f0d080; border-radius:8px; padding:10px 14px; margin:8px 0; font-size:12px; color:#5a4a00; }
+    `;
+
+    let html = `<!DOCTYPE html><html lang="he" dir="rtl"><head>
+      <meta charset="UTF-8">
+      <style>${css}</style>
+    </head><body>`;
+
+    // ── שער ──
+    html += `<div class="page page-break">
+      <div class="cover">
+        <h1>🏗 דוח ביקור ופיקוח הקמה</h1>
+        <h2>מתקן טיהור שפכים</h2>
+        <div class="meta">
+          <div class="meta-row"><span class="meta-label">פרויקט:</span><span class="meta-val">${proj}</span></div>
+          <div class="meta-row"><span class="meta-label">תאריך:</span><span class="meta-val">${date}</span></div>
+          <div class="meta-row"><span class="meta-label">מפקח:</span><span class="meta-val">${insp}</span></div>
+          <div class="meta-row"><span class="meta-label">שלב:</span><span class="meta-val">${phase}</span></div>
+          <div class="meta-row"><span class="meta-label">קבלן:</span><span class="meta-val">${cont}</span></div>
+          <div class="meta-row"><span class="meta-label">מזג אוויר:</span><span class="meta-val">${weather}</span></div>
+        </div>
+        <div style="margin-top:24px;display:flex;gap:20px;">
+          <div style="text-align:center;color:#90e0ef"><div style="font-size:32px;font-weight:800;color:#27ae60">${totalOk}</div><div style="font-size:11px">✓ תקין</div></div>
+          <div style="text-align:center;color:#90e0ef"><div style="font-size:32px;font-weight:800;color:#e74c3c">${totalFail}</div><div style="font-size:11px">✗ ליקויים</div></div>
+          <div style="text-align:center;color:#90e0ef"><div style="font-size:32px;font-weight:800;color:#00c6e0">${state.media.length}</div><div style="font-size:11px">📷 מדיה</div></div>
+          <div style="text-align:center;color:#90e0ef"><div style="font-size:32px;font-weight:800;color:#f39c12">${state.findings.length}</div><div style="font-size:11px">⚠️ ממצאים</div></div>
+        </div>
+      </div>
+    </div>`;
+
+    // ── סעיפים ──
+    html += `<div class="page page-break">`;
+    SECTIONS.forEach((sec, si) => {
+      const hasData = sec.items.some((_,ii) => state.checks[`${si}_${ii}`]);
+      html += `<div class="sec-header">${sec.icon} ${sec.title}</div>`;
+      html += `<table class="cl-table"><thead><tr>
+        <th>פריט לבדיקה</th><th class="chk">תקין</th><th class="chk">ליקוי</th><th class="chk">N/A</th>
+      </tr></thead><tbody>`;
+      sec.items.forEach((item, ii) => {
+        const v = state.checks[`${si}_${ii}`] || '';
+        html += `<tr>
+          <td>${item}</td>
+          <td class="chk"><span class="${v==='ok'?'ok-mark':''}">${v==='ok'?'✓':''}</span></td>
+          <td class="chk"><span class="${v==='fail'?'fail-mark':''}">${v==='fail'?'✗':''}</span></td>
+          <td class="chk"><span class="${v==='na'?'na-mark':''}">${v==='na'?'N/A':''}</span></td>
+        </tr>`;
       });
+      html += `</tbody></table>`;
+
+      if (sec.meas) {
+        html += `<table class="meas-table"><thead><tr>
+          <th>מדידה</th><th>נדרש</th><th>נמדד</th>
+        </tr></thead><tbody>`;
+        sec.meas.forEach((m,mi) => {
+          const mk = `m_${si}_${mi}`;
+          const val = state.meas[mk] || '';
+          html += `<tr>
+            <td>${m.l}</td>
+            <td class="meas-req">${m.r}</td>
+            <td class="meas-val">${val}</td>
+          </tr>`;
+        });
+        html += `</tbody></table>`;
+      }
+
+      if (state.notes[si]) {
+        html += `<div class="notes-box">📝 ${state.notes[si]}</div>`;
+      }
+
+      // מדיה לסעיף
+      if (mediaBySec[si].length) {
+        html += `<div style="font-size:11px;font-weight:700;color:#1e6091;margin:8px 0 4px;">📷 תמונות לסעיף זה:</div>`;
+        html += `<div class="media-grid">`;
+        mediaBySec[si].forEach(m => {
+          html += `<div class="media-item">
+            <img src="${m.src}">
+            <div class="media-num">#${m.n}</div>
+            ${m.isVideo?'<div class="vid-tag">▶ וידאו</div>':''}
+            ${m.name?`<div class="media-cap">${m.name.replace(/\.[^.]+$/,'').slice(0,40)}</div>`:''}
+          </div>`;
+        });
+        html += `</div>`;
+      }
+    });
+    html += `</div>`;
+
+    // ── ממצאים ──
+    if (state.findings.length) {
+      html += `<div class="page page-break">`;
+      html += `<div class="sec-header">⚠️ ממצאים וליקויים</div>`;
+      state.findings.forEach((f,i) => {
+        html += `<div class="finding ${f.priority}">
+          <div class="finding-title">${f.priority==='high'?'🔴 דחוף':f.priority==='med'?'🟡 בינוני':'🟢 נמוך'} — ממצא ${i+1}</div>
+          <div>${f.text||'(ללא תיאור)'}</div>
+          <div class="finding-meta">👤 אחראי: ${f.assignee||'—'} &nbsp;|&nbsp; 📅 מועד תיקון: ${f.deadline||'—'}</div>
+        </div>`;
+      });
+      html += `</div>`;
     }
-    y+=6;
+
+    // ── מדיה כללית ──
+    if (mediaGeneral.length) {
+      html += `<div class="page page-break">`;
+      html += `<div class="sec-header">📷 תיעוד צילומי – כללי</div>`;
+      html += `<div class="media-grid">`;
+      mediaGeneral.forEach(m => {
+        html += `<div class="media-item">
+          <img src="${m.src}">
+          <div class="media-num">#${m.n}</div>
+          ${m.isVideo?'<div class="vid-tag">▶ וידאו</div>':''}
+          ${m.name?`<div class="media-cap">${m.name.replace(/\.[^.]+$/,'').slice(0,40)}</div>`:''}
+        </div>`;
+      });
+      html += `</div></div>`;
+    }
+
+    // ── סיכום ──
+    html += `<div class="page">`;
+    html += `<div class="sec-header">📊 סיכום הביקור</div>`;
+    const sumGeneral = document.getElementById('sum_general').value || '—';
+    const sumNext    = document.getElementById('sum_next').value    || '—';
+    const sumGrade   = document.getElementById('sum_grade').value   || '—';
+    html += `<div class="summary-box">
+      <h3>סיכום כללי</h3>
+      <p>${sumGeneral}</p>
+      <div class="divider"></div>
+      <h3>פעולות לביקור הבא</h3>
+      <p>${sumNext}</p>
+      <div class="divider"></div>
+      <h3>ציון כללי: ${sumGrade}</h3>
+    </div>`;
+    html += `<div class="footer">דוח פיקוח הקמה | ${proj} | ${date} | ${insp}</div>`;
+    html += `</div>`;
+
+    html += `</body></html>`;
+    return html;
+  }
+
+  // ── צלם ל-PDF ──
+  const reportHTML = await buildReportHTML();
+
+  // iframe נסתר
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:794px;height:1px;border:none;';
+  document.body.appendChild(iframe);
+
+  await new Promise(resolve => {
+    iframe.onload = () => setTimeout(resolve, 800); // המתן לרינדור גופנים
+    iframe.srcdoc = reportHTML;
   });
 
-  // Findings
-  if (state.findings.length) {
-    np();
-    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
-    doc.setFillColor(245,166,35); doc.rect(mg,y,3,8,'F');
-    doc.setTextColor(245,166,35); doc.setFont('helvetica','bold'); doc.setFontSize(11);
-    doc.text('FINDINGS & NON-CONFORMANCES',mg+6,y+5.5); y+=10;
-    state.findings.forEach((f,i) => {
-      cy(22);
-      const pc=f.priority==='high'?[231,76,60]:f.priority==='med'?[230,126,34]:[39,174,96];
-      doc.setFillColor(244,248,252); doc.rect(mg,y,W-2*mg,20,'F');
-      doc.setFillColor(...pc); doc.rect(mg,y,3,20,'F');
-      doc.setTextColor(...pc); doc.setFont('helvetica','bold'); doc.setFontSize(9);
-      const pLabel=f.priority==='high'?'HIGH':f.priority==='med'?'MEDIUM':'LOW';
-      doc.text(`#${i+1} — ${pLabel} PRIORITY`,mg+6,y+5);
-      doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
-      doc.text(f.text||'(no description)',mg+6,y+11,{maxWidth:W-2*mg-10});
-      doc.setTextColor(80,110,140); doc.setFontSize(7.5);
-      doc.text(`Assignee: ${f.assignee||'—'}  |  Deadline: ${f.deadline||'—'}`,mg+6,y+17);
-      y+=23;
+  const iDoc = iframe.contentDocument || iframe.contentWindow.document;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation:'p', unit:'pt', format:'a4' });
+  const pages = iDoc.querySelectorAll('.page');
+
+  for (let i = 0; i < pages.length; i++) {
+    if (i > 0) pdf.addPage();
+    const canvas = await html2canvas(pages[i], {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      windowWidth: 794,
+      logging: false,
     });
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    const pW = pdf.internal.pageSize.getWidth();
+    const pH = pdf.internal.pageSize.getHeight();
+    const ratio = Math.min(pW / canvas.width, pH / canvas.height);
+    pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width*ratio, canvas.height*ratio);
   }
 
-  // Photos
-  const imgs = state.media.filter(m=>m.type==='image');
-  if (imgs.length) {
-    np();
-    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
-    doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(11);
-    doc.text('PHOTO DOCUMENTATION',mg+6,y+5.5); y+=12;
-    const iw=(W-2*mg-5)/2, ih=iw*0.65;
-    let col=0;
-    for (const m of imgs) {
-      cy(ih+8);
-      const x=mg+col*(iw+5);
-      try { doc.addImage(m.dataUrl,'JPEG',x,y,iw,ih); doc.setDrawColor(0,198,224); doc.setLineWidth(0.3); doc.rect(x,y,iw,ih,'S'); } catch(e){}
-      col++; if (col>=2){col=0;y+=ih+5;}
+  document.body.removeChild(iframe);
+  const fname = `דוח_פיקוח_${proj.replace(/\s/g,'_')}_${date||'draft'}.pdf`;
+  pdf.save(fname);
+  showToast('✓ PDF נשמר בעברית מלאה!');
+}
+
+// ── FINISH VISIT (אפס לביקור חדש) ──────────────
+async function finishVisit() {
+  await exportPDF();
+  setTimeout(() => {
+    if (confirm('האם לאפס את הטופס לביקור חדש?')) {
+      state.checks = {}; state.meas = {}; state.notes = {};
+      state.media = []; state.findings = [];
+      localStorage.removeItem('insp_v2');
+      location.reload();
     }
-  }
-
-  // Summary
-  np();
-  doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
-  doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(11);
-  doc.text("INSPECTOR'S SUMMARY",mg+6,y+5.5); y+=12;
-  const sumTxt=document.getElementById('sum_general').value||'—';
-  doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(9);
-  const lines=doc.splitTextToSize(sumTxt,W-2*mg);
-  doc.text(lines,mg,y); y+=lines.length*5+8;
-
-  // Footer
-  const tp=doc.internal.getNumberOfPages();
-  for(let i=1;i<=tp;i++){
-    doc.setPage(i);
-    doc.setFillColor(10,22,40); doc.rect(0,H-8,W,8,'F');
-    doc.setTextColor(80,120,160); doc.setFont('helvetica','normal'); doc.setFontSize(7);
-    doc.text(`Page ${i} of ${tp}  |  Construction Inspection  |  ${proj}  |  ${date}`,W/2,H-3,{align:'center'});
-  }
-
-  doc.save(`inspection_${proj.replace(/\s/g,'_')}_${date||'draft'}.pdf`);
-  showToast('✓ PDF יוצא בהצלחה!');
+  }, 800);
 }
 
 // ── TOAST ──────────────────────────────────────
