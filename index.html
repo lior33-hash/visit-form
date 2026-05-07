@@ -1566,11 +1566,13 @@ async function exportPDF() {
     // סנן רק פריטים שקיבלו תשובה
     const filledItems = sec.items
       .map((item,ii)=>({ item, ii, val: state.checks[`${si}_${ii}`]||'' }))
-      .filter(r=>r.val !== '');
+      .filter(r => r.val !== '');
 
     const filledMeas = sec.meas
-      ? sec.meas.map((m,mi)=>({ label:m.l, req:m.r, val:state.meas[`m_${si}_${mi}`]||'' }))
-               .filter(r=>r.val !== '')
+      ? sec.meas.map((m,mi)=>({
+          label:m.l, req:m.r,
+          val:(state.meas[`m_${si}_${mi}`]||'').trim()
+        })).filter(r => r.val !== '')
       : [];
 
     const secMedia = mediaWithThumbs.filter(m=>m.section===si);
@@ -1630,7 +1632,8 @@ async function exportPDF() {
     body += `<div class="section pb">
       <div class="sh">⚠️ ממצאים וליקויים</div>`;
     state.findings.forEach((f,i)=>{
-      if (!f.text && !f.assignee && !f.deadline) return; // דלג על ממצא ריק
+      const hasContent = (f.text||'').trim() || (f.assignee||'').trim() || (f.deadline||'').trim();
+      if (!hasContent) return;
       const cls = f.priority==='high'?'fh':f.priority==='med'?'fm':'fl';
       const pLabel = f.priority==='high'?'🔴 דחוף':f.priority==='med'?'🟡 בינוני':'🟢 נמוך';
       body += `<div class="finding ${cls}">
@@ -1656,18 +1659,19 @@ async function exportPDF() {
   }
 
   // ── סיכום (רק אם מולא) ──
-  const sumGeneral = document.getElementById('sum_general').value||'';
-  const sumNext    = document.getElementById('sum_next').value||'';
-  const sumGrade   = document.getElementById('sum_grade').value||'';
-  if (sumGeneral||sumNext||sumGrade) {
+  const sumGeneral = document.getElementById('sum_general').value.trim()||'';
+  const sumNext    = document.getElementById('sum_next').value.trim()||'';
+  const sumGradeRaw= document.getElementById('sum_grade').value||'';
+  // אל תכלול ציון אם הוא ערך ברירת מחדל
+  const sumGrade = (sumGradeRaw && sumGradeRaw !== 'מצוין – אין הערות') ? sumGradeRaw : '';
+  if (sumGeneral || sumNext || sumGrade) {
     body += `<div class="section">
       <div class="sh">📊 סיכום הביקור</div>
       <div class="sum-box">`;
     if (sumGeneral) body += `<div class="sum-lbl">סיכום כללי</div><div class="sum-val">${esc(sumGeneral)}</div>`;
     if (sumNext)    body += `<div class="sum-lbl" style="margin-top:10px">פעולות לביקור הבא</div><div class="sum-val">${esc(sumNext)}</div>`;
     if (sumGrade)   body += `<div class="sum-lbl" style="margin-top:10px">ציון כללי</div><div class="sum-val fw">${esc(sumGrade)}</div>`;
-    body += `</div>`;
-    body += `</div>`;
+    body += `</div></div>`;
   }
 
   body += `<div class="footer">דוח פיקוח הקמה | ${esc(proj)} | ${esc(date)} | ${esc(insp)}</div>`;
