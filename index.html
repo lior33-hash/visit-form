@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>פיקוח הקמה</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #07111f;
+  --navy:     #0d1e30;
+  --card:     #101f33;
+  --card2:    #152840;
+  --border:   #1c3350;
+  --accent:   #00c6e0;
+  --accent2:  #0094b3;
+  --gold:     #f5a623;
+  --green:    #27ae60;
+  --red:      #e74c3c;
+  --orange:   #e67e22;
+  --text:     #ddeeff;
+  --text2:    #6a9bbf;
+  --radius:   14px;
+  --font:     'Heebo', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);direction:rtl;overflow-x:hidden}
+
+/* ── HEADER ── */
+.header{
+  background:linear-gradient(160deg,#0d1e30 0%,#0a1828 100%);
+  border-bottom:1px solid var(--border);
+  padding:14px 16px 10px;
+  position:sticky;top:0;z-index:200;
+  box-shadow:0 4px 24px rgba(0,0,0,.5);
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.logo-text{line-height:1.2}
+.logo-title{font-size:17px;font-weight:800;color:var(--accent);letter-spacing:-.5px}
+.logo-sub{font-size:11px;color:var(--text2)}
+.header-actions{display:flex;gap:8px}
+
+/* ── PROJECT STRIP ── */
+.project-strip{
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px
+}
+.project-strip::-webkit-scrollbar{display:none}
+.pfield{
+  flex:0 0 auto;background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;padding:5px 10px;display:flex;flex-direction:column;min-width:110px
+}
+.pfield label{font-size:9px;color:var(--text2);font-weight:700;margin-bottom:2px;white-space:nowrap}
+.pfield input,.pfield select{
+  background:transparent;border:none;color:var(--text);font-family:var(--font);
+  font-size:12px;font-weight:600;outline:none;width:100%
+}
+.pfield select option{background:var(--card2)}
+
+/* ── MAIN LAYOUT ── */
+.main{display:flex;height:calc(100vh - 130px)}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:72px;flex-shrink:0;background:var(--navy);
+  border-left:1px solid var(--border);
+  overflow-y:auto;scrollbar-width:none;
+  display:flex;flex-direction:column;gap:4px;padding:8px 4px
+}
+.sidebar::-webkit-scrollbar{display:none}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;
+  padding:8px 4px;border-radius:10px;cursor:pointer;
+  transition:all .2s;position:relative;border:1px solid transparent
+}
+.nav-item:hover{background:rgba(0,198,224,.07)}
+.nav-item.active{background:rgba(0,198,224,.12);border-color:rgba(0,198,224,.3)}
+.nav-item.locked{opacity:.4;cursor:not-allowed}
+.nav-icon{font-size:20px;margin-bottom:3px;line-height:1}
+.nav-label{font-size:9px;font-weight:700;color:var(--text2);text-align:center;line-height:1.2}
+.nav-item.active .nav-label{color:var(--accent)}
+.nav-dot{
+  position:absolute;top:4px;left:4px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border)
+}
+.nav-dot.done{background:var(--green)}
+.nav-dot.partial{background:var(--orange)}
+.nav-dot.has-issues{background:var(--red)}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:14px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ── PANEL ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ══ DASHBOARD ══ */
+.dash-welcome{
+  background:linear-gradient(135deg,#0f2744,#0d1e30);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 16px;margin-bottom:14px;position:relative;overflow:hidden
+}
+.dash-welcome::before{
+  content:'🏗';position:absolute;left:-10px;top:-10px;
+  font-size:80px;opacity:.07;line-height:1
+}
+.dash-welcome h2{font-size:18px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.dash-welcome p{font-size:12px;color:var(--text2);line-height:1.5}
+
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:12px 8px;text-align:center
+}
+.stat-num{font-size:26px;font-weight:800;line-height:1}
+.stat-lbl{font-size:10px;color:var(--text2);margin-top:3px}
+.stat-box.s-ok .stat-num{color:var(--green)}
+.stat-box.s-bad .stat-num{color:var(--red)}
+.stat-box.s-media .stat-num{color:var(--accent)}
+
+.sections-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.section-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:12px;cursor:pointer;
+  transition:all .2s;position:relative;overflow:hidden
+}
+.section-card:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.section-card.locked{opacity:.5;cursor:not-allowed}
+.section-card.locked:hover{transform:none;border-color:var(--border)}
+.section-card.done{border-color:rgba(39,174,96,.4)}
+.sc-icon{font-size:24px;margin-bottom:6px}
+.sc-title{font-size:12px;font-weight:700;margin-bottom:4px}
+.sc-progress{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.sc-fill{height:100%;border-radius:4px;transition:width .4s}
+.sc-stat{font-size:10px;color:var(--text2);margin-top:4px}
+.lock-badge{
+  position:absolute;top:8px;left:8px;
+  background:rgba(0,0,0,.5);border-radius:6px;padding:2px 6px;
+  font-size:9px;color:var(--text2)
+}
+.done-badge{
+  position:absolute;top:8px;left:8px;
+  background:rgba(39,174,96,.2);border:1px solid var(--green);
+  border-radius:6px;padding:2px 6px;font-size:9px;color:var(--green)
+}
+
+/* ── MEDIA CENTRAL ── */
+.media-central{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;margin-bottom:14px
+}
+.mc-title{
+  font-size:13px;font-weight:700;color:var(--accent);
+  margin-bottom:10px;display:flex;align-items:center;gap:8px
+}
+.mc-title::before{content:'';width:3px;height:16px;background:var(--accent);border-radius:2px}
+.upload-row{display:flex;gap:8px;margin-bottom:10px}
+.upload-btn{
+  flex:1;padding:12px 8px;border-radius:10px;
+  border:2px dashed var(--border);background:transparent;
+  color:var(--text2);font-family:var(--font);font-size:11px;font-weight:700;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:all .2s
+}
+.upload-btn:hover,.upload-btn:active{border-color:var(--accent);color:var(--accent);background:rgba(0,198,224,.05)}
+.upload-btn .u-icon{font-size:24px}
+.media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.media-thumb{
+  aspect-ratio:1;border-radius:8px;overflow:hidden;position:relative;
+  background:var(--card2);border:1px solid var(--border);cursor:pointer
+}
+.media-thumb img,.media-thumb video{width:100%;height:100%;object-fit:cover}
+.thumb-del{
+  position:absolute;top:3px;left:3px;width:20px;height:20px;
+  background:rgba(231,76,60,.9);border-radius:50%;border:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;cursor:pointer;color:white
+}
+.thumb-edit{
+  position:absolute;top:3px;right:3px;width:20px;height:20px;
+  background:rgba(0,198,224,.9);border-radius:50%;border:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;cursor:pointer;color:white
+}
+.vid-tag{
+  position:absolute;bottom:3px;right:3px;
+  background:rgba(0,0,0,.75);color:white;
+  font-size:9px;padding:1px 5px;border-radius:4px
+}
+.media-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,.8));
+  padding:4px 6px;font-size:9px;color:rgba(255,255,255,.8);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.media-section-tag{
+  position:absolute;top:3px;right:24px;
+  background:rgba(0,198,224,.8);color:var(--navy);
+  font-size:8px;font-weight:700;padding:1px 5px;border-radius:4px
+}
+
+/* ── SECTION PANEL ── */
+.section-header{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:14px;padding-bottom:10px;
+  border-bottom:1px solid var(--border)
+}
+.sh-icon{font-size:28px}
+.sh-info{flex:1}
+.sh-title{font-size:16px;font-weight:800;color:var(--accent)}
+.sh-sub{font-size:11px;color:var(--text2)}
+.sh-back{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;padding:6px 10px;color:var(--text2);
+  font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer
+}
+
+/* ── CHECKLIST ── */
+.cl-item{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 12px;background:var(--card2);
+  border:1px solid var(--border);border-radius:9px;margin-bottom:5px;
+  transition:border-color .15s
+}
+.cl-item.st-ok{border-color:rgba(39,174,96,.4);background:rgba(39,174,96,.04)}
+.cl-item.st-fail{border-color:rgba(231,76,60,.4);background:rgba(231,76,60,.04)}
+.cl-item.st-na{border-color:rgba(106,155,191,.3)}
+.cl-label{flex:1;font-size:13px;line-height:1.4}
+.cl-btns{display:flex;gap:3px;flex-shrink:0}
+.cl-btn{
+  padding:5px 8px;border-radius:6px;border:1px solid var(--border);
+  font-size:11px;font-weight:700;cursor:pointer;background:transparent;
+  color:var(--text2);transition:all .15s;font-family:var(--font)
+}
+.cl-btn.ok.a{background:var(--green);border-color:var(--green);color:#fff}
+.cl-btn.fail.a{background:var(--red);border-color:var(--red);color:#fff}
+.cl-btn.na.a{background:var(--text2);border-color:var(--text2);color:var(--navy)}
+
+.meas-card{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;margin:10px 0
+}
+.meas-head{
+  background:var(--navy);padding:8px 12px;
+  font-size:11px;font-weight:700;color:var(--accent)
+}
+.meas-row{
+  display:grid;grid-template-columns:2fr 1fr 1fr;
+  padding:7px 12px;border-bottom:1px solid var(--border);
+  align-items:center;font-size:12px
+}
+.meas-row:last-child{border-bottom:none}
+.meas-row:nth-child(even){background:rgba(255,255,255,.02)}
+.meas-req{color:var(--text2);font-size:11px}
+.meas-input{
+  background:rgba(0,198,224,.07);border:1px solid var(--border);
+  border-radius:6px;padding:4px 8px;color:var(--text);
+  font-family:var(--font);font-size:12px;outline:none;width:100%
+}
+.meas-input:focus{border-color:var(--accent)}
+
+.subsec-label{
+  font-size:10px;font-weight:700;color:var(--text2);
+  letter-spacing:.5px;text-transform:uppercase;
+  margin:12px 0 6px;padding-right:6px;
+  border-right:2px solid var(--border)
+}
+
+/* ── FINDINGS ── */
+.finding-card{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:12px;padding:14px;margin-bottom:10px;position:relative
+}
+.finding-num{
+  position:absolute;top:-8px;right:14px;
+  background:var(--accent);color:var(--navy);
+  font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px
+}
+.finding-del{
+  position:absolute;top:10px;left:10px;
+  background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.4);
+  color:var(--red);border-radius:7px;padding:3px 8px;
+  font-size:11px;cursor:pointer;font-family:var(--font)
+}
+.prio-row{display:flex;gap:6px;margin:10px 0}
+.prio-btn{
+  flex:1;padding:6px;border-radius:7px;border:1px solid var(--border);
+  background:transparent;color:var(--text2);font-size:11px;font-weight:700;
+  cursor:pointer;font-family:var(--font);transition:all .15s
+}
+.prio-btn.high.a{background:var(--red);border-color:var(--red);color:#fff}
+.prio-btn.med.a{background:var(--orange);border-color:var(--orange);color:#fff}
+.prio-btn.low.a{background:var(--green);border-color:var(--green);color:#fff}
+
+/* ── SUMMARY PANEL ── */
+.sum-section{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:14px;margin-bottom:12px
+}
+.sum-section h3{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.prog-row{margin-bottom:10px}
+.prog-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px}
+.prog-bar{height:7px;background:var(--border);border-radius:10px;overflow:hidden}
+.prog-fill{height:100%;border-radius:10px;transition:width .4s}
+
+/* ── DRAW MODAL ── */
+.modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.92);z-index:1000;flex-direction:column
+}
+.modal.open{display:flex}
+.draw-top{
+  background:var(--navy);padding:10px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);flex-shrink:0
+}
+.draw-top-title{font-size:14px;font-weight:700;color:var(--accent)}
+.draw-tools{
+  background:#0a1628;padding:8px 10px;
+  display:flex;align-items:center;gap:5px;
+  overflow-x:auto;flex-shrink:0;scrollbar-width:none;
+  border-bottom:1px solid var(--border);flex-wrap:wrap
+}
+.draw-tools::-webkit-scrollbar{display:none}
+.tbtn{
+  padding:5px 9px;border-radius:7px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:11px;font-weight:700;
+  cursor:pointer;font-family:var(--font);white-space:nowrap;transition:all .15s
+}
+.tbtn.a{background:var(--accent);border-color:var(--accent);color:var(--navy)}
+.cdot{
+  width:22px;height:22px;border-radius:50%;
+  border:2px solid transparent;cursor:pointer;
+  transition:transform .15s;flex-shrink:0
+}
+.cdot.a{border-color:white;transform:scale(1.25)}
+.sbtn{
+  width:26px;height:26px;border-radius:50%;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:10px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0
+}
+.sbtn.a{background:var(--accent);color:var(--navy);border-color:var(--accent)}
+.draw-wrap{
+  flex:1;overflow:hidden;display:flex;
+  align-items:center;justify-content:center;
+  background:#0a0f1a;position:relative
+}
+#drawCanvas{max-width:100%;max-height:100%;cursor:crosshair;touch-action:none}
+.txt-inp-wrap{
+  display:none;position:absolute;
+  background:rgba(0,0,0,.9);border:1px solid var(--accent);
+  border-radius:8px;padding:8px;z-index:10;align-items:center;gap:6px
+}
+#txtInp{
+  background:transparent;border:none;color:white;
+  font-size:14px;font-family:var(--font);outline:none;min-width:140px
+}
+.draw-foot{
+  background:var(--navy);padding:10px 14px;
+  display:flex;gap:8px;justify-content:flex-end;
+  border-top:1px solid var(--border);flex-shrink:0
+}
+
+/* ── SECTION MODAL ── */
+.sec-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.85);z-index:900;flex-direction:column
+}
+.sec-modal.open{display:flex}
+#mediaOptModal{display:none}
+#mediaOptModal.open{display:flex}
+#shareMenu{display:none}
+#shareMenu.open{display:flex}
+.sec-modal-inner{
+  flex:1;overflow-y:auto;padding:14px;
+  background:var(--bg);margin-top:60px
+}
+.sec-modal-header{
+  position:fixed;top:0;left:0;right:0;z-index:901;
+  background:var(--navy);border-bottom:2px solid var(--accent);
+  padding:12px 16px;display:flex;align-items:center;gap:10px;
+  height:60px
+}
+.sec-modal-title{font-size:15px;font-weight:800;color:var(--accent);flex:1}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:10px 18px;border-radius:10px;border:none;
+  font-family:var(--font);font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px
+}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#e67e22);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:6px 12px;font-size:11px}
+.btn-full{width:100%;justify-content:center}
+
+/* ── FIELD ── */
+.field{margin-bottom:10px}
+.field label{display:block;font-size:10px;font-weight:700;color:var(--text2);margin-bottom:4px}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;color:var(--text);
+  font-family:var(--font);font-size:13px;outline:none;transition:border-color .2s
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{min-height:75px;resize:vertical}
+.field select option{background:var(--card2)}
+
+/* ── MIC BUTTON ── */
+.mic-wrap{position:relative}
+.mic-wrap textarea{padding-left:40px}
+.mic-btn{
+  position:absolute;bottom:8px;left:8px;
+  width:28px;height:28px;border-radius:50%;
+  border:none;cursor:pointer;
+  background:var(--card2);color:var(--text2);
+  font-size:15px;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;z-index:2
+}
+.mic-btn:hover{background:var(--accent);color:var(--navy)}
+.mic-btn.listening{
+  background:var(--red);color:#fff;
+  animation:pulse-mic .8s infinite
+}
+@keyframes pulse-mic{
+  0%,100%{box-shadow:0 0 0 0 rgba(231,76,60,.4)}
+  50%{box-shadow:0 0 0 8px rgba(231,76,60,0)}
+}
+.mic-banner{
+  display:none;position:fixed;top:70px;left:50%;
+  transform:translateX(-50%);z-index:3000;
+  background:var(--red);color:#fff;
+  padding:8px 20px;border-radius:50px;
+  font-size:13px;font-weight:700;
+  box-shadow:0 4px 20px rgba(231,76,60,.5);
+  align-items:center;gap:8px;white-space:nowrap
+}
+.mic-banner.show{display:flex}
+.mic-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#fff;animation:blink .6s infinite
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:80px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--green);color:#fff;
+  padding:9px 18px;border-radius:50px;font-size:12px;font-weight:700;
+  opacity:0;transition:all .3s;pointer-events:none;z-index:2000;white-space:nowrap
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── FAB ── */
+.fab-pdf{
+  position:fixed;bottom:16px;left:16px;
+  background:linear-gradient(135deg,var(--gold),#e67e22);color:var(--navy);
+  border:none;border-radius:50px;padding:12px 18px;
+  font-family:var(--font);font-size:13px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;gap:6px;
+  box-shadow:0 6px 24px rgba(245,166,35,.35);z-index:500;
+  transition:transform .2s
+}
+.fab-pdf:active{transform:scale(.96)}
+
+/* misc */
+.divider{height:1px;background:var(--border);margin:12px 0}
+.chip{
+  display:inline-block;padding:2px 8px;border-radius:10px;
+  font-size:10px;font-weight:700
+}
+.chip-g{background:rgba(39,174,96,.15);color:var(--green);border:1px solid var(--green)}
+.chip-r{background:rgba(231,76,60,.15);color:var(--red);border:1px solid var(--red)}
+.chip-o{background:rgba(230,126,34,.15);color:var(--orange);border:1px solid var(--orange)}
+.empty{text-align:center;padding:28px 12px;color:var(--text2)}
+.empty .ei{font-size:40px;margin-bottom:8px}
+.empty p{font-size:12px}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">🔍</div>
+      <div class="logo-text">
+        <div class="logo-title">פיקוח הקמה</div>
+        <div class="logo-sub" id="hdr-project">מתקן טיהור שפכים</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openPanel('summary')">📊 סיכום</button>
+      <button class="btn btn-ghost btn-sm" onclick="saveLocal()">💾</button>
+    </div>
+  </div>
+  <!-- Project quick-fill strip -->
+  <div class="project-strip">
+    <div class="pfield">
+      <label>פרויקט</label>
+      <input id="hf_project" type="text" placeholder="שם המתקן" oninput="document.getElementById('hdr-project').textContent=this.value||'מתקן טיהור שפכים'">
+    </div>
+    <div class="pfield">
+      <label>תאריך</label>
+      <input id="hf_date" type="date">
+    </div>
+    <div class="pfield">
+      <label>מפקח</label>
+      <input id="hf_inspector" type="text" placeholder="שמך">
+    </div>
+    <div class="pfield">
+      <label>שלב נוכחי</label>
+      <select id="hf_phase">
+        <option>עפר וחפירה</option><option>יסודות</option><option>מיכלי בטון</option>
+        <option>איטום</option><option>צנרת</option><option>א.מכני</option>
+        <option>חשמל ובקרה</option><option>פיתוח שטח</option>
+      </select>
+    </div>
+    <div class="pfield">
+      <label>קבלן</label>
+      <input id="hf_contractor" type="text" placeholder="שם קבלן">
+    </div>
+    <div class="pfield">
+      <label>מזג אוויר</label>
+      <select id="hf_weather">
+        <option>☀️ בהיר</option><option>⛅ מעונן</option><option>🌧 גשום</option><option>🌡 חם מאוד</option><option>💨 רוח</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-item active" onclick="openPanel('dashboard')" id="nav-dashboard">
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">ראשי</div>
+    </div>
+    <div id="nav-safety" class="nav-item" onclick="openSection(0)">
+      <div class="nav-dot" id="dot-0"></div>
+      <div class="nav-icon">🦺</div>
+      <div class="nav-label">בטיחות</div>
+    </div>
+    <div id="nav-earth" class="nav-item" onclick="openSection(1)">
+      <div class="nav-dot" id="dot-1"></div>
+      <div class="nav-icon">⛏️</div>
+      <div class="nav-label">עפר</div>
+    </div>
+    <div id="nav-concrete" class="nav-item" onclick="openSection(2)">
+      <div class="nav-dot" id="dot-2"></div>
+      <div class="nav-icon">🧱</div>
+      <div class="nav-label">בטון</div>
+    </div>
+    <div id="nav-tanks" class="nav-item" onclick="openSection(3)">
+      <div class="nav-dot" id="dot-3"></div>
+      <div class="nav-icon">🏗</div>
+      <div class="nav-label">מיכלים</div>
+    </div>
+    <div id="nav-waterp" class="nav-item" onclick="openSection(4)">
+      <div class="nav-dot" id="dot-4"></div>
+      <div class="nav-icon">🛡️</div>
+      <div class="nav-label">איטום</div>
+    </div>
+    <div id="nav-pipe" class="nav-item" onclick="openSection(5)">
+      <div class="nav-dot" id="dot-5"></div>
+      <div class="nav-icon">🔧</div>
+      <div class="nav-label">צנרת</div>
+    </div>
+    <div id="nav-em" class="nav-item" onclick="openSection(6)">
+      <div class="nav-dot" id="dot-6"></div>
+      <div class="nav-icon">⚙️</div>
+      <div class="nav-label">א.מכני</div>
+    </div>
+    <div id="nav-elec" class="nav-item" onclick="openSection(7)">
+      <div class="nav-dot" id="dot-7"></div>
+      <div class="nav-icon">⚡</div>
+      <div class="nav-label">חשמל</div>
+    </div>
+    <div id="nav-site" class="nav-item" onclick="openSection(8)">
+      <div class="nav-dot" id="dot-8"></div>
+      <div class="nav-icon">🌿</div>
+      <div class="nav-label">פיתוח</div>
+    </div>
+    <div class="nav-item" onclick="openPanel('findings')" id="nav-findings">
+      <div class="nav-icon">⚠️</div>
+      <div class="nav-label">ממצאים</div>
+    </div>
+    <div class="nav-item" onclick="openPanel('summary')" id="nav-summary">
+      <div class="nav-icon">📊</div>
+      <div class="nav-label">סיכום</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="panel active" id="panel-dashboard">
+
+      <div class="dash-welcome">
+        <h2>שלום, <span id="greet-name">מפקח</span> 👋</h2>
+        <p>בחר סעיף לפיקוח מהרשת למטה, העלה תמונות וסרטונים<br>ותייג ממצאים – הכל ממסך אחד.</p>
+      </div>
+
+      <div class="dash-stats">
+        <div class="stat-box s-ok">
+          <div class="stat-num" id="ds-ok">0</div>
+          <div class="stat-lbl">✓ תקין</div>
+        </div>
+        <div class="stat-box s-bad">
+          <div class="stat-num" id="ds-fail">0</div>
+          <div class="stat-lbl">✗ ליקויים</div>
+        </div>
+        <div class="stat-box s-media">
+          <div class="stat-num" id="ds-media">0</div>
+          <div class="stat-lbl">📷 מדיה</div>
+        </div>
+      </div>
+
+      <!-- MEDIA CENTRAL -->
+      <div class="media-central">
+        <div class="mc-title">מדיה – תמונות וסרטונים</div>
+        <div class="upload-row">
+          <button class="upload-btn" onclick="showMediaOptions('photo',null)">
+            <span class="u-icon">📸</span>תמונה
+          </button>
+          <button class="upload-btn" onclick="showMediaOptions('video',null)">
+            <span class="u-icon">🎥</span>סרטון
+          </button>
+        </div>
+        <!-- inputs without capture – let user choose -->
+        <!-- file inputs created dynamically by pickCamera / pickGallery -->
+        <div class="media-grid" id="mediaGrid">
+          <div class="empty" style="grid-column:1/-1;padding:16px">
+            <div class="ei">🖼️</div><p>אין מדיה עדיין – צלם או העלה</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTIONS GRID -->
+      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px;padding-right:4px">
+        סעיפי פיקוח לפי שלב הקמה
+      </div>
+      <div class="sections-grid" id="sectionsGrid"></div>
+
+      <!-- QUICK FINDINGS -->
+      <div style="margin-top:4px">
+        <button class="btn btn-full" style="background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);color:var(--red)" onclick="openPanel('findings')">
+          ⚠️ הוסף ממצא / ליקוי
+        </button>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ══ FINDINGS ══ -->
+    <div class="panel" id="panel-findings">
+      <div class="section-header">
+        <div class="sh-icon">⚠️</div>
+        <div class="sh-info">
+          <div class="sh-title">ממצאים וליקויים</div>
+          <div class="sh-sub" id="findings-count">אין ממצאים רשומים</div>
+        </div>
+        <button class="sh-back" onclick="openPanel('dashboard')">← ראשי</button>
+      </div>
+      <div id="findingsList"></div>
+      <div class="empty" id="findingsEmpty"><div class="ei">✅</div><p>אין ממצאים רשומים</p></div>
+      <button class="btn btn-full" style="background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.4);color:var(--red);margin-top:10px" onclick="addFinding()">
+        ＋ ממצא חדש
+      </button>
+    </div>
+
+    <!-- ══ SUMMARY ══ -->
+    <div class="panel" id="panel-summary">
+      <div class="section-header">
+        <div class="sh-icon">📊</div>
+        <div class="sh-info">
+          <div class="sh-title">סיכום ביקור</div>
+          <div class="sh-sub">סקירה כללית וייצוא PDF</div>
+        </div>
+        <button class="sh-back" onclick="openPanel('dashboard')">← ראשי</button>
+      </div>
+      <div class="sum-section">
+        <h3>📈 התקדמות לפי סעיפים</h3>
+        <div id="sumBars"></div>
+      </div>
+      <div class="sum-section">
+        <h3>✍️ סיכום המפקח</h3>
+        <div class="field"><label>סיכום כללי</label>
+          <textarea id="sum_general" placeholder="תאר את מצב האתר..."></textarea>
+        </div>
+        <div class="field"><label>פעולות לביקור הבא</label>
+          <textarea id="sum_next" placeholder="מעקב נדרש..."></textarea>
+        </div>
+        <div class="field"><label>ציון כללי</label>
+          <select id="sum_grade">
+            <option>מצוין – אין הערות</option>
+            <option>טוב – הערות קלות</option>
+            <option>בינוני – נדרש שיפור</option>
+            <option>גרוע – ליקויים חמורים</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-gold btn-full" onclick="exportPDF()" style="margin-bottom:10px">
+        📄 ייצא דוח PDF מלא
+      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <button class="btn btn-full" onclick="shareWhatsApp()" style="background:#25d366;color:#fff;font-size:13px">
+          💬 WhatsApp
+        </button>
+        <button class="btn btn-full" onclick="shareEmail()" style="background:#2980b9;color:#fff;font-size:13px">
+          📧 מייל
+        </button>
+      </div>
+      <button class="btn btn-full" onclick="shareNative()" style="background:var(--card2);border:1px solid var(--border);color:var(--text);font-size:13px;margin-bottom:10px">
+        📤 שתף / שמור בענן (Drive, Dropbox...)
+      </button>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ SECTION MODAL (slides up) ══ -->
+<div class="sec-modal" id="secModal">
+  <div class="sec-modal-header">
+    <span id="secModalIcon" style="font-size:22px"></span>
+    <div class="sec-modal-title" id="secModalTitle"></div>
+    <button class="btn btn-ghost btn-sm" onclick="closeSection()">✕ סגור</button>
+  </div>
+  <div class="sec-modal-inner" id="secModalBody"></div>
+</div>
+
+<!-- ══ DRAW MODAL ══ -->
+<div class="modal" id="drawModal">
+  <div class="draw-top">
+    <div class="draw-top-title">✏️ עריכת תמונה</div>
+    <button class="btn btn-ghost btn-sm" onclick="closeDrawModal()">✕</button>
+  </div>
+  <div class="draw-tools">
+    <button class="tbtn a" id="t-pen" onclick="setTool('pen')">✏️ ציור</button>
+    <button class="tbtn" id="t-line" onclick="setTool('line')">📏 קו</button>
+    <button class="tbtn" id="t-rect" onclick="setTool('rect')">⬜ מלבן</button>
+    <button class="tbtn" id="t-circle" onclick="setTool('circle')">⭕ עיגול</button>
+    <button class="tbtn" id="t-arrow" onclick="setTool('arrow')">➡️ חץ</button>
+    <button class="tbtn" id="t-text" onclick="setTool('text')">🔤 טקסט</button>
+    <button class="tbtn" id="t-erase" onclick="setTool('erase')">🧹 מחק</button>
+    <div style="width:1px;height:20px;background:var(--border);margin:0 3px"></div>
+    <div class="cdot a" style="background:#fff" onclick="setColor('#fff',this)"></div>
+    <div class="cdot" style="background:#e74c3c" onclick="setColor('#e74c3c',this)"></div>
+    <div class="cdot" style="background:#2ecc71" onclick="setColor('#2ecc71',this)"></div>
+    <div class="cdot" style="background:#f39c12" onclick="setColor('#f39c12',this)"></div>
+    <div class="cdot" style="background:#00c6e0" onclick="setColor('#00c6e0',this)"></div>
+    <div class="cdot" style="background:#f1c40f" onclick="setColor('#f1c40f',this)"></div>
+    <div style="width:1px;height:20px;background:var(--border);margin:0 3px"></div>
+    <button class="sbtn a" onclick="setSize(2,this)">S</button>
+    <button class="sbtn" onclick="setSize(5,this)">M</button>
+    <button class="sbtn" onclick="setSize(10,this)">L</button>
+  </div>
+  <div class="draw-wrap" id="drawWrap">
+    <canvas id="drawCanvas"></canvas>
+    <div class="txt-inp-wrap" id="txtWrap">
+      <input id="txtInp" placeholder="הקלד טקסט..." onkeydown="if(event.key==='Enter')commitText()">
+      <button onclick="commitText()" style="background:var(--accent);border:none;color:var(--navy);padding:4px 8px;border-radius:4px;font-family:var(--font);font-weight:700;cursor:pointer">✓</button>
+    </div>
+  </div>
+  <div class="draw-foot">
+    <button class="btn btn-ghost btn-sm" onclick="undoDraw()">↩ בטל</button>
+    <button class="btn btn-danger btn-sm" onclick="clearDraw()">🗑 נקה</button>
+    <button class="btn btn-primary btn-sm" onclick="saveDraw()">✓ שמור</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="mic-banner" id="micBanner">
+  <div class="mic-dot"></div>
+  <span id="micBannerText">🎤 מקשיב...</span>
+  <button onclick="stopMic()" style="background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:20px;padding:3px 10px;font-family:Heebo,sans-serif;font-size:12px;font-weight:700;cursor:pointer;margin-right:4px">עצור</button>
+</div>
+<div style="position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:500;pointer-events:none">
+  <button class="fab-pdf" style="pointer-events:all" onclick="exportPDF()">📄 PDF</button>
+  <button class="fab-pdf" style="pointer-events:all;background:linear-gradient(135deg,#25d366,#128c7e)" onclick="openShareMenu()">📤 שתף</button>
+</div>
+
+<!-- ══ SHARE MENU ══ -->
+<div id="shareMenu" style="position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.75);align-items:flex-end;justify-content:center;">
+  <div style="background:#0d1e30;border:1px solid #1c3350;border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:20px 20px 36px;">
+    <div style="font-size:15px;font-weight:800;color:#00c6e0;text-align:center;margin-bottom:16px">📤 שתף את הדוח</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <!-- href נבנה דינמית ב-openShareMenu() -->
+      <a id="wa-link" href="#" target="_blank"
+        style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#25d366;border-radius:12px;text-decoration:none;color:#fff;font-family:Heebo,sans-serif;font-size:15px;font-weight:700">
+        <span style="font-size:26px">💬</span> שלח ב-WhatsApp
+      </a>
+      <a id="email-link" href="#" target="_blank"
+        style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#2980b9;border-radius:12px;text-decoration:none;color:#fff;font-family:Heebo,sans-serif;font-size:15px;font-weight:700">
+        <span style="font-size:26px">📧</span> שלח במייל
+      </a>
+      <button id="copy-btn" onclick="doCopyText()"
+        style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#152840;border:1px solid #1c3350;border-radius:12px;color:#ddeeff;font-family:Heebo,sans-serif;font-size:15px;font-weight:700;cursor:pointer;width:100%">
+        <span style="font-size:26px">📋</span> העתק טקסט ללוח
+      </button>
+    </div>
+    <button onclick="closeShareMenu()"
+      style="margin-top:12px;width:100%;padding:12px;border-radius:10px;border:1px solid #1c3350;background:transparent;color:#6a9bbf;font-family:Heebo,sans-serif;font-size:14px;font-weight:700;cursor:pointer">
+      ביטול
+    </button>
+  </div>
+</div>
+
+<!-- ══ MEDIA OPTIONS MODAL ══ -->
+<div id="mediaOptModal" style="position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);align-items:flex-end;justify-content:center;">
+  <div style="background:#0d1e30;border:1px solid #1c3350;border-radius:18px 18px 0 0;width:100%;max-width:480px;padding:20px 20px 32px;">
+    <div id="mopt-title" style="font-size:16px;font-weight:800;color:#00c6e0;text-align:center;margin-bottom:18px"></div>
+    <div style="display:flex;gap:12px;margin-bottom:14px">
+      <button onclick="pickCamera()" style="flex:1;padding:18px 10px;border-radius:14px;border:2px solid #1c3350;background:#152840;color:#ddeeff;font-family:Heebo,sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <span style="font-size:32px">📷</span>
+        <span id="mopt-camera-lbl">צלם עכשיו</span>
+        <span style="font-size:10px;color:#6a9bbf">פתח מצלמה</span>
+      </button>
+      <button onclick="pickGallery()" style="flex:1;padding:18px 10px;border-radius:14px;border:2px solid #1c3350;background:#152840;color:#ddeeff;font-family:Heebo,sans-serif;font-size:14px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <span style="font-size:32px">🖼️</span>
+        <span id="mopt-gallery-lbl">בחר מהגלריה</span>
+        <span style="font-size:10px;color:#6a9bbf">גלריה / קבצים</span>
+      </button>
+    </div>
+    <button onclick="closeMediaOpt()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #1c3350;background:transparent;color:#6a9bbf;font-family:Heebo,sans-serif;font-size:14px;font-weight:700;cursor:pointer;">ביטול</button>
+  </div>
+</div>
+
+<!-- ══════════════════ SCRIPT ══════════════════ -->
+<script>
+// ── DATA ──────────────────────────────────────
+const SECTIONS = [
+  { icon:'🦺', title:'בטיחות באתר', id:'safety',
+    items:['גדרות הגנה ושילוט בטיחות באתר','ציוד מגן אישי – קסדה, אפוד, נעלי בטיחות','נוכחות קצין בטיחות','סדר וניקיון כללי באתר','אחסון חומרים ופסולת – מסודר ומאושר','גישה בטוחה לכל אזורי העבודה','ציוד הרמה ומנופים – תעודות בתוקף','עבודה בחפירות / מרחבים מוקפים – נהלים מוקפדים'] },
+  { icon:'⛏️', title:'עבודות עפר וחפירה', id:'earth',
+    items:['גבולות חפירה תואמים לתוכניות','ביסוס קרקע – אושר ע"י גאוטכניקאי','מפלסי תחתית חפירה – תואמים לתכנון','ניקוז חפירות – ללא מים עומדים','תמיכות דפנות – תקינות','פינוי עפר עודף – מאושר ומתועד','הגנה על תשתיות קיימות בסמוך'],
+    meas:[{l:'מפלס תחתית – A (m)',r:'לפי תוכנית'},{l:'מפלס תחתית – B (m)',r:'לפי תוכנית'},{l:'צפיפות הידוק Proctor (%)',r:'≥ 95%'},{l:'עומק מי תהום (m)',r:''}] },
+  { icon:'🧱', title:'יסודות ובטון', id:'concrete',
+    items:['אמצעי הידוק – אושרו לפני יציקה','שכבת בטון מגן (lean) – עובי תקין','שלד ברזל – לפי קונסטרוקציה','כיסוי ברזל (cover) – נבדק','ספייסרים – מוצבים נכון','אינסרטים ועיגונים – ממוקמים לפי תוכנית','יציקת בטון – תנאים מתאימים','ווייבריישן – בוצע אחיד','ריפוי בטון (curing) – מבוצע','קוביות בטון – נלקחו לפי תקן'],
+    meas:[{l:'סוג בטון',r:'לפי מפרט'},{l:'עמידות לחץ 28י (MPa)',r:'≥ 30'},{l:'Slump (cm)',r:'לפי מפרט'},{l:'כיסוי ברזל מינ. (mm)',r:'לפי תוכנית'}] },
+  { icon:'🏗', title:'מיכלי בטון', id:'tanks',
+    items:['ממדי מיכל – תואמים תוכנית','עובי דפנות ורצפה – תקין','פתחי גישה / מנהולים – לפי תוכנית','צינורות כניסה/יציאה – מיקום תקין','ממשקים בין מיכלים – תואמים פרופיל הידראולי','Conduits חשמל/בקרה – מוטמעים לפני יציקה','גימור משטחי בטון – נקי ואחיד'],
+    meas:[{l:'אורך פנימי (m)',r:''},{l:'רוחב פנימי (m)',r:''},{l:'עומק (m)',r:''},{l:'עובי דופן (cm)',r:''},{l:'מפלס רצפה (m)',r:'לפי פרופיל הידראולי'}] },
+  { icon:'🛡️', title:'איטום', id:'waterp',
+    items:['הכנת פני שטח – ניקוי וסגירת סדקים','סוג חומר איטום – תואם מפרט','עובי שכבת איטום – נמדד ומתועד','רצף האיטום – ללא חורים','חיבור לפינות ופתחים – פסי חיזוק','מבחן מילוי מים – בוצע ועבר','תקופת ייבוש – הושלמה לפני כיסוי','תעודת התאמה מהספק'],
+    meas:[{l:'עובי איטום (mm)',r:'לפי מפרט'},{l:'ירידה מבחן מים (mm/24h)',r:'≤ 5'},{l:'שטח שהושלם (m²)',r:''}] },
+  { icon:'🔧', title:'צנרת ואביזרים', id:'pipe',
+    items:['סוג חומר צנרת – תואם מפרט','קוטרי צנרת – תואמים תוכניות','שיפועי כבידה – נבדקו ואושרו','עומק כיסוי צינורות – תקין','מצע וכיסוי – לפי תקן','אביזרים (שסתומים, כדורים) – מותקנים נכון','חיבורי flanges – הידוק ואטמים','תמיכות אוורי – ריווח ועיגון','מבחן לחץ הידרוסטטי – בוצע ועבר','מכסי ביקורת – נגישים','סימון / תיוג צינורות – בוצע'],
+    meas:[{l:'לחץ מבחן (bar)',r:'לפי מפרט'},{l:'משך מבחן (שעות)',r:'≥ 24'},{l:'ירידת לחץ',r:'0 bar'},{l:'שיפוע מינ. כבידה',r:'1:500'}] },
+  { icon:'⚙️', title:'ציוד אלקטרו-מכני', id:'em',
+    items:['משאבות – דגם תואם מפרט ואישור','משאבות – התקנה, עיגון ויישור','מפוחים / בלאורים – עיגון ויישור','גורפי בוצה – מסילות ועיגון','ציוד הרמה (monorail) – מותקן ובדוק','מפזרי אוויר – סוג ומיקום לפי תוכנית','ג\'נרטור / UPS – מותקן ומחובר','מד ספיקה – מאושר ומכויל','חיישנים (מפלס, pH, DO) – מכוילים','ריצת הרצה יבשה (dry run) – בוצעה','ריצת הרצה רטובה (wet run) – בוצעה'] },
+  { icon:'⚡', title:'חשמל ובקרה', id:'elec',
+    items:['כבלי חשמל – חתך וניתוב לפי תוכנית','נתיבי קבל (cable trays) – עיגון ומכסים','לוח חשמל ראשי (MCC) – התקנה וגודל','לוח בקרה (PLC/SCADA) – התקנה ואוורור','גשרי חיבור ותיוג כבלים – לפי תרשים','בדיקות בידוד (Megger) – עברו','הארקה ואיפוס – חוקית ומתועדת','הגנות יתר זרם – כיוון לפי חישוב','תאורה ושקעים – מותקנים ותקינים','גלאי עשן / גז – מותקנים','אינטגרציה SCADA – נבדקה'] },
+  { icon:'🌿', title:'פיתוח שטח', id:'site',
+    items:['גדר היקפית – סוג, גובה ועיגון','שערים ופתחי גישה – מוגדרים','כבישים פנימיים – עובי ומינוף','ניקוז עילי ותעלות – שיפועים','גינון וכיסוי קרקע – לפי תוכנית נוף','תאורת חוץ – גובה, כיסוי, עיגון','שילוט כניסה / בטיחות','מדרכות ונגישות – לפי תקן'] },
+];
+
+const state = {
+  checks: {},
+  meas: {},
+  notes: {},
+  media: [],
+  findings: [],
+};
+
+let findingId = 0;
+let currentDrawId = null;
+let drawTool = 'pen', drawColor = '#fff', drawSize = 2;
+let isDrawing = false, drawStart = null, drawSnap = null;
+let drawHistory = [];
+let baseImg = null;
+let _pendingMediaType = null;
+let _pendingMediaSection = null;
+const canvas = document.getElementById('drawCanvas');
+const ctx = canvas.getContext('2d');
+
+// ── PANEL NAVIGATION ──────────────────────────
+function openPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  const navEl = document.getElementById(`nav-${name}`);
+  if (navEl) navEl.classList.add('active');
+  if (name === 'summary') buildSummary();
+  if (name === 'findings') renderFindings();
+  if (name === 'dashboard') { updateStats(); renderSectionsGrid(); }
+}
+
+// ── SECTION MODAL ─────────────────────────────
+function openSection(idx) {
+  const sec = SECTIONS[idx];
+  document.getElementById('secModalIcon').textContent = sec.icon;
+  document.getElementById('secModalTitle').textContent = sec.title;
+  document.getElementById('secModalBody').innerHTML = buildSectionHTML(idx);
+  document.getElementById('secModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeSection() {
+  document.getElementById('secModal').classList.remove('open');
+  document.body.style.overflow = '';
+  updateStats();
+  renderSectionsGrid();
+  updateDots();
+}
+
+function buildSectionHTML(si) {
+  const sec = SECTIONS[si];
+  let h = '';
+
+  // Checklist
+  sec.items.forEach((item, ii) => {
+    const key = `${si}_${ii}`;
+    const val = state.checks[key] || '';
+    h += `<div class="cl-item st-${val}" id="cli_${key}">
+      <div class="cl-btns">
+        <button class="cl-btn na ${val==='na'?'a':''}" onclick="setChk('${key}','na',${si})">N/A</button>
+        <button class="cl-btn fail ${val==='fail'?'a':''}" onclick="setChk('${key}','fail',${si})">✗</button>
+        <button class="cl-btn ok ${val==='ok'?'a':''}" onclick="setChk('${key}','ok',${si})">✓</button>
+      </div>
+      <div class="cl-label">${item}</div>
+    </div>`;
+  });
+
+  // Measurements
+  if (sec.meas) {
+    h += `<div class="meas-card"><div class="meas-head">📐 מדידות ונתונים</div>`;
+    sec.meas.forEach((m, mi) => {
+      const mk = `m_${si}_${mi}`;
+      h += `<div class="meas-row">
+        <div>${m.l}</div>
+        <div class="meas-req">${m.r}</div>
+        <input class="meas-input" id="${mk}" value="${state.meas[mk]||''}" onchange="state.meas['${mk}']=this.value" placeholder="—">
+      </div>`;
+    });
+    h += `</div>`;
+  }
+
+  // Notes
+  h += `<div style="margin-top:10px">
+    <div class="field">
+      <label>הערות לסעיף זה</label>
+      <textarea id="notes_${si}" onchange="state.notes[${si}]=this.value" placeholder="הערות חופשיות...">${state.notes[si]||''}</textarea>
+    </div>
+  </div>`;
+
+  // Media for section
+  const secMedia = state.media.filter(m => m.section === si);
+  h += `<div style="margin-top:12px">
+    <div class="subsec-label">📷 תמונות וסרטוני סעיף זה</div>
+    <div class="upload-row">
+      <button class="upload-btn" onclick="showMediaOptions('photo',${si})">
+        <span class="u-icon">📸</span>צרף תמונה
+      </button>
+      <button class="upload-btn" onclick="showMediaOptions('video',${si})">
+        <span class="u-icon">🎥</span>צרף סרטון
+      </button>
+    </div>
+    <div class="media-grid" id="sec-media-${si}">
+      ${secMedia.length ? secMedia.map(m => thumbHTML(m)).join('') : '<div class="empty" style="grid-column:1/-1;padding:12px"><p>אין מדיה לסעיף זה</p></div>'}
+    </div>
+  </div>`;
+
+  return h;
+}
+
+// ── MEDIA OPTIONS MODAL ───────────────────────
+function showMediaOptions(type, section) {
+  _pendingMediaType = type;
+  _pendingMediaSection = section;
+  document.getElementById('mediaOptModal').classList.add('open');
+  const isPhoto = type === 'photo';
+  document.getElementById('mopt-title').textContent = isPhoto ? '📸 הוסף תמונה' : '🎥 הוסף סרטון';
+  document.getElementById('mopt-camera-lbl').textContent = isPhoto ? '📷 צלם עכשיו' : '🎥 הקלט עכשיו';
+  document.getElementById('mopt-gallery-lbl').textContent = isPhoto ? '🖼️ בחר מהגלריה' : '📂 בחר מהגלריה';
+}
+
+function closeMediaOpt() {
+  document.getElementById('mediaOptModal').classList.remove('open');
+}
+
+function pickCamera() {
+  closeMediaOpt();
+  const t = _pendingMediaType, si = _pendingMediaSection;
+  const inp = document.createElement('input');
+  inp.type='file';
+  inp.accept = t==='photo' ? 'image/*' : 'video/*';
+  inp.setAttribute('capture', 'environment');
+  if (t==='photo') inp.multiple = true;
+  inp.style.display = 'none';
+  document.body.appendChild(inp);
+  inp.onchange = e => { handleMedia(e.target, t==='photo'?'image':'video', si); document.body.removeChild(inp); };
+  inp.click();
+}
+
+function pickGallery() {
+  closeMediaOpt();
+  const t = _pendingMediaType, si = _pendingMediaSection;
+  const inp = document.createElement('input');
+  inp.type='file';
+  inp.accept = t==='photo' ? 'image/*' : 'video/*';
+  if (t==='photo') inp.multiple = true;
+  inp.style.display = 'none';
+  document.body.appendChild(inp);
+  inp.onchange = e => { handleMedia(e.target, t==='photo'?'image':'video', si); document.body.removeChild(inp); };
+  inp.click();
+}
+
+// ── CHECKLIST ─────────────────────────────────
+function setChk(key, val, si) {
+  state.checks[key] = val;
+  const el = document.getElementById(`cli_${key}`);
+  if (!el) return;
+  el.className = `cl-item st-${val}`;
+  el.querySelectorAll('.cl-btn').forEach(b => b.classList.remove('a'));
+  el.querySelector(`.cl-btn.${val}`).classList.add('a');
+  updateDots();
+}
+
+function updateDots() {
+  SECTIONS.forEach((sec, si) => {
+    const total = sec.items.length;
+    let ok=0, fail=0, done=0;
+    sec.items.forEach((_,ii) => {
+      const v = state.checks[`${si}_${ii}`];
+      if (v) done++;
+      if (v==='ok') ok++;
+      if (v==='fail') fail++;
+    });
+    const dot = document.getElementById(`dot-${si}`);
+    if (!dot) return;
+    dot.className = 'nav-dot';
+    if (fail > 0) dot.classList.add('has-issues');
+    else if (done === total) dot.classList.add('done');
+    else if (done > 0) dot.classList.add('partial');
+  });
+}
+
+// ── STATS ──────────────────────────────────────
+function updateStats() {
+  let ok=0, fail=0;
+  Object.values(state.checks).forEach(v => { if(v==='ok') ok++; if(v==='fail') fail++; });
+  document.getElementById('ds-ok').textContent = ok;
+  document.getElementById('ds-fail').textContent = fail;
+  document.getElementById('ds-media').textContent = state.media.length;
+  const name = document.getElementById('hf_inspector').value;
+  if (name) document.getElementById('greet-name').textContent = name;
+}
+
+// ── SECTIONS GRID ──────────────────────────────
+function renderSectionsGrid() {
+  const grid = document.getElementById('sectionsGrid');
+  grid.innerHTML = SECTIONS.map((sec, si) => {
+    const total = sec.items.length;
+    let ok=0, fail=0, done=0;
+    sec.items.forEach((_,ii) => {
+      const v = state.checks[`${si}_${ii}`];
+      if (v) done++;
+      if (v==='ok') ok++;
+      if (v==='fail') fail++;
+    });
+    const pct = Math.round(done/total*100);
+    const fillColor = fail > 0 ? 'var(--red)' : done===total ? 'var(--green)' : 'var(--accent)';
+    const isDone = done === total;
+    return `<div class="section-card ${isDone?'done':''}" onclick="openSection(${si})">
+      ${isDone ? '<div class="done-badge">✓ הושלם</div>' : fail > 0 ? `<div class="lock-badge">⚠ ${fail} ליקויים</div>` : ''}
+      <div class="sc-icon">${sec.icon}</div>
+      <div class="sc-title">${sec.title}</div>
+      <div class="sc-progress"><div class="sc-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+      <div class="sc-stat">${done}/${total} סעיפים ${fail>0?`| <span style="color:var(--red)">${fail} ליקויים</span>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── MEDIA ──────────────────────────────────────
+function handleMedia(input, type, section=null) {
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const id = Date.now() + Math.random();
+      const item = { id, type, dataUrl: e.target.result, name: file.name, section, caption: '' };
+      state.media.push(item);
+      renderMediaGrid();
+      if (section !== null) {
+        const secGrid = document.getElementById(`sec-media-${section}`);
+        if (secGrid) secGrid.innerHTML = state.media.filter(m=>m.section===section).map(m=>thumbHTML(m)).join('') || '<div class="empty" style="grid-column:1/-1;padding:12px"><p>אין מדיה</p></div>';
+      }
+      document.getElementById('ds-media').textContent = state.media.length;
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function thumbHTML(m) {
+  const secName = m.section !== null ? SECTIONS[m.section]?.title?.slice(0,6) : null;
+  return `<div class="media-thumb" id="th_${m.id}">
+    ${m.type==='image' ? `<img src="${m.dataUrl}">` : `<video src="${m.dataUrl}" muted playsinline></video><div class="vid-tag">▶ וידאו</div>`}
+    <button class="thumb-del" onclick="delMedia(${m.id})">✕</button>
+    ${m.type==='image' ? `<button class="thumb-edit" onclick="openDraw(${m.id})">✏️</button>` : ''}
+    ${secName ? `<div class="media-section-tag">${secName}</div>` : ''}
+  </div>`;
+}
+
+function renderMediaGrid() {
+  const grid = document.getElementById('mediaGrid');
+  if (!state.media.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:16px"><div class="ei">🖼️</div><p>אין מדיה עדיין</p></div>';
+    return;
+  }
+  grid.innerHTML = state.media.map(m => thumbHTML(m)).join('');
+}
+
+function delMedia(id) {
+  state.media = state.media.filter(m => m.id !== id);
+  renderMediaGrid();
+  document.getElementById('ds-media').textContent = state.media.length;
+}
+
+// ── DRAW ───────────────────────────────────────
+function openDraw(id) {
+  currentDrawId = id;
+  const m = state.media.find(x => x.id === id);
+  if (!m || m.type !== 'image') return;
+  const img = new Image();
+  img.onload = () => {
+    const wrap = document.getElementById('drawWrap');
+    const maxW = wrap.clientWidth || window.innerWidth;
+    const maxH = wrap.clientHeight || (window.innerHeight - 200);
+    const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+    canvas.width = Math.round(img.width * ratio);
+    canvas.height = Math.round(img.height * ratio);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    baseImg = img;
+    drawHistory = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+    document.getElementById('drawModal').classList.add('open');
+  };
+  img.src = m.dataUrl;
+}
+
+function closeDrawModal() {
+  document.getElementById('drawModal').classList.remove('open');
+  document.getElementById('txtWrap').style.display = 'none';
+}
+
+function setTool(t) {
+  drawTool = t;
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('a'));
+  document.getElementById(`t-${t}`).classList.add('a');
+  canvas.style.cursor = t==='erase'?'cell':t==='text'?'text':'crosshair';
+}
+function setColor(c, el) {
+  drawColor = c;
+  document.querySelectorAll('.cdot').forEach(d => d.classList.remove('a'));
+  el.classList.add('a');
+}
+function setSize(s, el) {
+  drawSize = s;
+  document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('a'));
+  el.classList.add('a');
+}
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const pos = getPos(e);
+  if (drawTool === 'text') {
+    const w = document.getElementById('txtWrap');
+    w.style.display = 'flex'; w.style.left = pos.x+'px'; w.style.top = pos.y+'px';
+    w.dataset.x = pos.x; w.dataset.y = pos.y;
+    document.getElementById('txtInp').value = '';
+    document.getElementById('txtInp').focus();
+    return;
+  }
+  isDrawing = true; drawStart = pos;
+  drawSnap = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = drawColor; ctx.fillStyle = drawColor;
+  ctx.lineWidth = drawSize; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (drawTool==='pen'||drawTool==='erase') { ctx.beginPath(); ctx.moveTo(pos.x,pos.y); }
+});
+
+canvas.addEventListener('pointermove', e => {
+  e.preventDefault();
+  if (!isDrawing) return;
+  const pos = getPos(e);
+  if (drawTool==='pen') {
+    ctx.globalCompositeOperation='source-over';
+    ctx.lineTo(pos.x,pos.y); ctx.stroke();
+  } else if (drawTool==='erase') {
+    ctx.globalCompositeOperation='destination-out';
+    ctx.lineWidth=drawSize*5;
+    ctx.lineTo(pos.x,pos.y); ctx.stroke();
+    ctx.globalCompositeOperation='source-over'; ctx.lineWidth=drawSize;
+  } else {
+    ctx.putImageData(drawSnap, 0, 0);
+    ctx.strokeStyle=drawColor; ctx.lineWidth=drawSize; ctx.beginPath();
+    if (drawTool==='line') { ctx.moveTo(drawStart.x,drawStart.y); ctx.lineTo(pos.x,pos.y); ctx.stroke(); }
+    else if (drawTool==='rect') { ctx.strokeRect(drawStart.x,drawStart.y,pos.x-drawStart.x,pos.y-drawStart.y); }
+    else if (drawTool==='circle') {
+      const r=Math.sqrt(Math.pow(pos.x-drawStart.x,2)+Math.pow(pos.y-drawStart.y,2));
+      ctx.arc(drawStart.x,drawStart.y,r,0,Math.PI*2); ctx.stroke();
+    } else if (drawTool==='arrow') { drawArrow(drawStart.x,drawStart.y,pos.x,pos.y); }
+  }
+});
+
+canvas.addEventListener('pointerup', () => {
+  if (!isDrawing) return;
+  isDrawing = false;
+  drawHistory.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+  if (drawHistory.length > 25) drawHistory.shift();
+});
+
+function drawArrow(x1,y1,x2,y2) {
+  const a=Math.atan2(y2-y1,x2-x1), hl=Math.max(12,drawSize*5);
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hl*Math.cos(a-Math.PI/6),y2-hl*Math.sin(a-Math.PI/6));
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hl*Math.cos(a+Math.PI/6),y2-hl*Math.sin(a+Math.PI/6));
+  ctx.stroke();
+}
+
+function commitText() {
+  const w=document.getElementById('txtWrap');
+  const txt=document.getElementById('txtInp').value;
+  if (!txt) { w.style.display='none'; return; }
+  ctx.font=`${Math.max(14,drawSize*7)}px Heebo`;
+  ctx.fillStyle=drawColor; ctx.direction='rtl';
+  ctx.fillText(txt, parseFloat(w.dataset.x), parseFloat(w.dataset.y));
+  ctx.direction='inherit';
+  drawHistory.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+  w.style.display='none';
+}
+
+function undoDraw() {
+  if (drawHistory.length > 1) { drawHistory.pop(); ctx.putImageData(drawHistory[drawHistory.length-1],0,0); }
+}
+function clearDraw() {
+  if (baseImg) { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(baseImg,0,0,canvas.width,canvas.height); drawHistory=[ctx.getImageData(0,0,canvas.width,canvas.height)]; }
+}
+function saveDraw() {
+  const m = state.media.find(x => x.id === currentDrawId);
+  if (m) { m.dataUrl = canvas.toDataURL('image/jpeg',0.92); renderMediaGrid(); showToast('✓ תמונה נשמרה'); }
+  closeDrawModal();
+}
+
+// ── FINDINGS ───────────────────────────────────
+function addFinding() {
+  findingId++;
+  state.findings.push({ id:findingId, text:'', priority:'high', assignee:'', deadline:'' });
+  renderFindings();
+}
+function delFinding(id) {
+  state.findings = state.findings.filter(f => f.id !== id);
+  renderFindings();
+}
+function setFPrio(id, p) {
+  const f = state.findings.find(f => f.id === id);
+  if (f) { f.priority = p; renderFindings(); }
+}
+function renderFindings() {
+  const list=document.getElementById('findingsList');
+  const empty=document.getElementById('findingsEmpty');
+  const count=document.getElementById('findings-count');
+  empty.style.display = state.findings.length ? 'none' : 'block';
+  count.textContent = state.findings.length ? `${state.findings.length} ממצאים רשומים` : 'אין ממצאים רשומים';
+  list.innerHTML = state.findings.map((f,idx) => `
+    <div class="finding-card">
+      <div class="finding-num">ממצא ${idx+1}</div>
+      <button class="finding-del" onclick="delFinding(${f.id})">✕</button>
+      <div style="margin-top:10px">
+        <div class="prio-row">
+          <button class="prio-btn high ${f.priority==='high'?'a':''}" onclick="setFPrio(${f.id},'high')">🔴 דחוף</button>
+          <button class="prio-btn med ${f.priority==='med'?'a':''}" onclick="setFPrio(${f.id},'med')">🟡 בינוני</button>
+          <button class="prio-btn low ${f.priority==='low'?'a':''}" onclick="setFPrio(${f.id},'low')">🟢 נמוך</button>
+        </div>
+        <div class="field"><label>תיאור הממצא</label>
+          <textarea rows="2" onchange="state.findings[${idx}].text=this.value">${f.text}</textarea>
+        </div>
+        <div class="row2">
+          <div class="field"><label>אחראי</label><input type="text" value="${f.assignee}" onchange="state.findings[${idx}].assignee=this.value"></div>
+          <div class="field"><label>מועד תיקון</label><input type="date" value="${f.deadline}" onchange="state.findings[${idx}].deadline=this.value"></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── SUMMARY ────────────────────────────────────
+function buildSummary() {
+  let bars = '';
+  SECTIONS.forEach((sec, si) => {
+    const total = sec.items.length;
+    let ok=0, fail=0, done=0;
+    sec.items.forEach((_,ii) => {
+      const v = state.checks[`${si}_${ii}`];
+      if (v) done++;
+      if (v==='ok') ok++;
+      if (v==='fail') fail++;
+    });
+    const pct = Math.round(done/total*100);
+    const col = fail>0?'var(--red)':done===total?'var(--green)':'var(--accent)';
+    const badge = fail>0?`<span class="chip chip-r">${fail} ליקויים</span>`:done===total?`<span class="chip chip-g">✓ הושלם</span>`:'';
+    bars += `<div class="prog-row">
+      <div class="prog-top">
+        <span>${sec.icon} ${sec.title}</span>
+        <span>${badge}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  });
+  document.getElementById('sumBars').innerHTML = bars;
+}
+
+// ── SAVE LOCAL ─────────────────────────────────
+function saveLocal() {
+  try {
+    localStorage.setItem('insp_v2', JSON.stringify({ checks:state.checks, meas:state.meas, notes:state.notes, findings:state.findings }));
+    showToast('💾 נשמר בהצלחה');
+  } catch(e) { showToast('שגיאה בשמירה'); }
+}
+
+function loadLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem('insp_v2') || '{}');
+    if (d.checks) Object.assign(state.checks, d.checks);
+    if (d.meas) Object.assign(state.meas, d.meas);
+    if (d.notes) Object.assign(state.notes, d.notes);
+    if (d.findings) { state.findings = d.findings; findingId = Math.max(0,...d.findings.map(f=>f.id)); }
+  } catch(e) {}
+}
+
+// ── SHARE ───────────────────────────────────────
+function buildReportText() {
+  const proj  = document.getElementById('hf_project').value   || '—';
+  const date  = document.getElementById('hf_date').value      || '—';
+  const insp  = document.getElementById('hf_inspector').value || '—';
+  const phase = document.getElementById('hf_phase').value     || '—';
+  const cont  = document.getElementById('hf_contractor').value|| '—';
+
+  let ok=0, fail=0, total=0;
+  SECTIONS.forEach((sec,si) => {
+    sec.items.forEach((_,ii) => {
+      total++;
+      const v = state.checks[`${si}_${ii}`];
+      if (v==='ok')   ok++;
+      if (v==='fail') fail++;
+    });
+  });
+
+  let txt = `🏗 *דוח פיקוח הקמה – מתקן טיהור שפכים*\n`;
+  txt += `━━━━━━━━━━━━━━━━━━━\n`;
+  txt += `📋 פרויקט: ${proj}\n`;
+  txt += `📅 תאריך: ${date}\n`;
+  txt += `👷 מפקח: ${insp}\n`;
+  txt += `🔧 שלב: ${phase}\n`;
+  txt += `🏢 קבלן: ${cont}\n`;
+  txt += `━━━━━━━━━━━━━━━━━━━\n`;
+  txt += `📊 *סיכום בדיקות:*\n`;
+  txt += `✅ תקין: ${ok}\n`;
+  txt += `❌ ליקויים: ${fail}\n`;
+  txt += `📷 תמונות: ${state.media.length}\n`;
+  txt += `━━━━━━━━━━━━━━━━━━━\n`;
+
+  if (state.findings.length > 0) {
+    txt += `⚠️ *ממצאים (${state.findings.length}):*\n`;
+    state.findings.forEach((f,i) => {
+      const p = f.priority==='high'?'🔴':f.priority==='med'?'🟡':'🟢';
+      txt += `${p} ${i+1}. ${f.text||'(ללא תיאור)'}\n`;
+      if (f.assignee)  txt += `   👤 אחראי: ${f.assignee}\n`;
+      if (f.deadline)  txt += `   📅 דד-ליין: ${f.deadline}\n`;
+    });
+    txt += `━━━━━━━━━━━━━━━━━━━\n`;
+  }
+
+  const sum = document.getElementById('sum_general').value;
+  if (sum) txt += `📝 *סיכום:* ${sum}\n━━━━━━━━━━━━━━━━━━━\n`;
+
+  txt += `⭐ ציון: ${document.getElementById('sum_grade').value}\n`;
+  txt += `\n_נשלח מאפליקציית פיקוח הקמה_`;
+  return txt;
+}
+
+function openShareMenu() {
+  // בנה את הקישורים דינמית לפני פתיחת התפריט
+  const txt     = buildReportText();
+  const proj    = document.getElementById('hf_project').value || 'מתקן';
+  const date    = document.getElementById('hf_date').value    || '';
+  const encoded = encodeURIComponent(txt);
+
+  // WhatsApp – deep link ישיר לאפליקציה
+  document.getElementById('wa-link').href =
+    'https://wa.me/?text=' + encoded;
+
+  // מייל – mailto ישיר
+  document.getElementById('email-link').href =
+    'mailto:?subject=' +
+    encodeURIComponent('דוח פיקוח – ' + proj + ' – ' + date) +
+    '&body=' + encoded;
+
+  document.getElementById('shareMenu').classList.add('open');
+}
+
+function closeShareMenu() {
+  document.getElementById('shareMenu').classList.remove('open');
+}
+
+async function doCopyText() {
+  closeShareMenu();
+  const txt = buildReportText();
+  // נסה Web Share API (תפריט שיתוף נייטיב של הטלפון)
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'דוח פיקוח', text: txt });
+      return;
+    } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  // fallback – clipboard
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast('✓ הועתק! הדבק ב-Telegram / Drive');
+  } catch(e) {
+    // iOS fallback
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✓ הועתק ללוח');
+  }
+}
+
+// aliases לכפתורים בסיכום
+function shareWhatsApp() {
+  const txt = buildReportText();
+  window.location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+}
+function shareEmail() {
+  const proj = document.getElementById('hf_project').value || 'מתקן';
+  const date = document.getElementById('hf_date').value    || '';
+  const txt  = buildReportText();
+  window.location.href = 'mailto:?subject=' +
+    encodeURIComponent('דוח פיקוח – ' + proj + ' – ' + date) +
+    '&body=' + encodeURIComponent(txt);
+}
+async function shareNative() { await doCopyText(); }
+
+// ── EXPORT PDF ─────────────────────────────────
+async function exportPDF() {
+  showToast('⏳ מייצר PDF...');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'p', unit:'mm', format:'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const mg = 14;
+  let y = mg;
+
+  const np = () => { doc.addPage(); y = mg; };
+  const cy = n => { if (y + n > H - mg) np(); };
+
+  // Cover
+  doc.setFillColor(10,22,40); doc.rect(0,0,W,H,'F');
+  doc.setFillColor(0,198,224); doc.rect(0,H-6,W,6,'F');
+  doc.setFillColor(26,45,66); doc.rect(mg,40,W-2*mg,70,'F');
+  doc.setDrawColor(0,198,224); doc.setLineWidth(0.5); doc.rect(mg,40,W-2*mg,70,'S');
+  doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(22);
+  doc.text('CONSTRUCTION INSPECTION REPORT', W/2, 62, {align:'center'});
+  doc.setFontSize(14); doc.setTextColor(180,220,240);
+  doc.text('Wastewater Treatment Plant', W/2, 74, {align:'center'});
+  doc.setFontSize(10); doc.setTextColor(100,160,200);
+  const proj = document.getElementById('hf_project').value || '—';
+  const insp = document.getElementById('hf_inspector').value || '—';
+  const date = document.getElementById('hf_date').value || '—';
+  doc.text(`Project: ${proj}`, W/2, 86, {align:'center'});
+  doc.text(`Inspector: ${insp}   |   Date: ${date}`, W/2, 94, {align:'center'});
+  doc.text(`Phase: ${document.getElementById('hf_phase').value}`, W/2, 102, {align:'center'});
+
+  // Sections
+  doc.addPage(); y = mg;
+  SECTIONS.forEach((sec, si) => {
+    cy(18);
+    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
+    doc.setFillColor(0,198,224); doc.rect(mg,y,3,8,'F');
+    doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text(`${sec.title}`, mg+6, y+5.5);
+    y += 10;
+
+    // Table
+    const cols = [8,8,8,W-2*mg-24];
+    doc.setFillColor(15,35,60);
+    doc.rect(mg,y,W-2*mg,5.5,'F');
+    doc.setTextColor(180,210,240); doc.setFontSize(7.5); doc.setFont('helvetica','bold');
+    doc.text('OK',mg+1,y+3.8); doc.text('FAIL',mg+9,y+3.8); doc.text('N/A',mg+18,y+3.8);
+    doc.text('Inspection Item',mg+27,y+3.8);
+    y += 5.5;
+
+    sec.items.forEach((item,ii) => {
+      cy(6);
+      const key=`${si}_${ii}`, val=state.checks[key]||'';
+      const bg = ii%2===0?[240,246,252]:[252,254,255];
+      doc.setFillColor(...bg); doc.rect(mg,y,W-2*mg,6,'F');
+      ['ok','fail','na'].forEach((v,vi) => {
+        const x=mg+vi*8+1, chk=val===v;
+        if (chk) {
+          const cl={ok:[39,174,96],fail:[231,76,60],na:[100,140,180]};
+          doc.setFillColor(...cl[v]); doc.roundedRect(x,y+1,5.5,4,1,1,'F');
+          doc.setTextColor(255,255,255); doc.setFontSize(6);
+          doc.text(v==='ok'?'✓':v==='fail'?'✗':'N/A',x+0.5,y+4.2);
+        } else {
+          doc.setDrawColor(190,210,230); doc.roundedRect(x,y+1,5.5,4,1,1,'S');
+        }
+      });
+      doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(8);
+      doc.text(item,mg+27,y+4.2,{maxWidth:W-2*mg-28});
+      y += 6;
+    });
+
+    if (sec.meas) {
+      y += 2; cy(14);
+      const mw=(W-2*mg)/3;
+      doc.setFillColor(235,245,255); doc.rect(mg,y,W-2*mg,5,'F');
+      doc.setTextColor(30,96,145); doc.setFont('helvetica','bold'); doc.setFontSize(7.5);
+      doc.text('Measurement',mg+1,y+3.5); doc.text('Required',mg+mw+1,y+3.5); doc.text('Measured',mg+mw*2+1,y+3.5);
+      y+=5;
+      sec.meas.forEach((m,mi) => {
+        cy(5.5); const mk=`m_${si}_${mi}`;
+        const bg2=mi%2===0?[247,251,255]:[255,255,255];
+        doc.setFillColor(...bg2); doc.rect(mg,y,W-2*mg,5,'F');
+        doc.setTextColor(50,80,110); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+        doc.text(m.l,mg+1,y+3.5,{maxWidth:mw-2});
+        doc.setTextColor(100,130,160); doc.text(m.r,mg+mw+1,y+3.5);
+        doc.setTextColor(20,60,100); doc.text(state.meas[mk]||'',mg+mw*2+1,y+3.5);
+        y+=5;
+      });
+    }
+    y+=6;
+  });
+
+  // Findings
+  if (state.findings.length) {
+    np();
+    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
+    doc.setFillColor(245,166,35); doc.rect(mg,y,3,8,'F');
+    doc.setTextColor(245,166,35); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text('FINDINGS & NON-CONFORMANCES',mg+6,y+5.5); y+=10;
+    state.findings.forEach((f,i) => {
+      cy(22);
+      const pc=f.priority==='high'?[231,76,60]:f.priority==='med'?[230,126,34]:[39,174,96];
+      doc.setFillColor(244,248,252); doc.rect(mg,y,W-2*mg,20,'F');
+      doc.setFillColor(...pc); doc.rect(mg,y,3,20,'F');
+      doc.setTextColor(...pc); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+      const pLabel=f.priority==='high'?'HIGH':f.priority==='med'?'MEDIUM':'LOW';
+      doc.text(`#${i+1} — ${pLabel} PRIORITY`,mg+6,y+5);
+      doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+      doc.text(f.text||'(no description)',mg+6,y+11,{maxWidth:W-2*mg-10});
+      doc.setTextColor(80,110,140); doc.setFontSize(7.5);
+      doc.text(`Assignee: ${f.assignee||'—'}  |  Deadline: ${f.deadline||'—'}`,mg+6,y+17);
+      y+=23;
+    });
+  }
+
+  // Photos
+  const imgs = state.media.filter(m=>m.type==='image');
+  if (imgs.length) {
+    np();
+    doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
+    doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text('PHOTO DOCUMENTATION',mg+6,y+5.5); y+=12;
+    const iw=(W-2*mg-5)/2, ih=iw*0.65;
+    let col=0;
+    for (const m of imgs) {
+      cy(ih+8);
+      const x=mg+col*(iw+5);
+      try { doc.addImage(m.dataUrl,'JPEG',x,y,iw,ih); doc.setDrawColor(0,198,224); doc.setLineWidth(0.3); doc.rect(x,y,iw,ih,'S'); } catch(e){}
+      col++; if (col>=2){col=0;y+=ih+5;}
+    }
+  }
+
+  // Summary
+  np();
+  doc.setFillColor(20,52,90); doc.rect(mg,y,W-2*mg,8,'F');
+  doc.setTextColor(0,198,224); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text("INSPECTOR'S SUMMARY",mg+6,y+5.5); y+=12;
+  const sumTxt=document.getElementById('sum_general').value||'—';
+  doc.setTextColor(30,55,80); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  const lines=doc.splitTextToSize(sumTxt,W-2*mg);
+  doc.text(lines,mg,y); y+=lines.length*5+8;
+
+  // Footer
+  const tp=doc.internal.getNumberOfPages();
+  for(let i=1;i<=tp;i++){
+    doc.setPage(i);
+    doc.setFillColor(10,22,40); doc.rect(0,H-8,W,8,'F');
+    doc.setTextColor(80,120,160); doc.setFont('helvetica','normal'); doc.setFontSize(7);
+    doc.text(`Page ${i} of ${tp}  |  Construction Inspection  |  ${proj}  |  ${date}`,W/2,H-3,{align:'center'});
+  }
+
+  doc.save(`inspection_${proj.replace(/\s/g,'_')}_${date||'draft'}.pdf`);
+  showToast('✓ PDF יוצא בהצלחה!');
+}
+
+// ── TOAST ──────────────────────────────────────
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── SPEECH TO TEXT ──────────────────────────────
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let micTargetEl  = null;
+let micBtn       = null;
+
+function initSpeech() {
+  if (!SpeechRec) return;
+  recognition = new SpeechRec();
+  recognition.lang = 'he-IL';
+  recognition.continuous = true;       // ממשיך להקשיב
+  recognition.interimResults = true;   // מציג תוצאות חלקיות
+  recognition.maxAlternatives = 1;
+
+  let finalText = '';
+
+  recognition.onstart = () => {
+    document.getElementById('micBanner').classList.add('show');
+    if (micBtn) micBtn.classList.add('listening');
+  };
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    finalText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        finalText += e.results[i][0].transcript + ' ';
+      } else {
+        interim += e.results[i][0].transcript;
+      }
+    }
+    // הצג בשדה בזמן אמת
+    if (micTargetEl) {
+      micTargetEl.value = (micTargetEl._micBase || '') + finalText + interim;
+      micTargetEl.dispatchEvent(new Event('change'));
+    }
+    document.getElementById('micBannerText').textContent =
+      '🎤 ' + (interim || 'מקשיב...');
+  };
+
+  recognition.onerror = (e) => {
+    const msgs = {
+      'not-allowed': 'אנא אפשר גישה למיקרופון בהגדרות',
+      'no-speech':   'לא זוהה דיבור – נסה שוב',
+      'network':     'שגיאת רשת',
+    };
+    showToast('⚠️ ' + (msgs[e.error] || 'שגיאת מיקרופון: ' + e.error));
+    stopMic();
+  };
+
+  recognition.onend = () => {
+    // אם עוד לא עצרנו ידנית – המשך
+    if (micTargetEl) {
+      micTargetEl._micBase = micTargetEl.value;
+    }
+    stopMicUI();
+  };
+}
+
+function toggleMic(el, btn) {
+  if (!SpeechRec) {
+    showToast('⚠️ הדפדפן לא תומך בזיהוי קול – נסה Safari או Chrome');
+    return;
+  }
+  if (!recognition) initSpeech();
+
+  // אם כבר מקשיב לאותו שדה – עצור
+  if (micTargetEl === el && micBtn && micBtn.classList.contains('listening')) {
+    stopMic(); return;
+  }
+
+  // עצור הקלטה קודמת אם יש
+  if (micTargetEl) stopMic();
+
+  micTargetEl = el;
+  micBtn = btn;
+  el._micBase = el.value; // שמור טקסט קיים
+
+  try { recognition.start(); }
+  catch(e) { recognition = null; initSpeech(); recognition.start(); }
+}
+
+function stopMic() {
+  if (recognition) { try { recognition.stop(); } catch(e){} }
+  stopMicUI();
+}
+
+function stopMicUI() {
+  document.getElementById('micBanner').classList.remove('show');
+  if (micBtn) { micBtn.classList.remove('listening'); micBtn = null; }
+  if (micTargetEl) { micTargetEl._micBase = undefined; micTargetEl = null; }
+}
+
+// עטוף textarea קיים עם כפתור מיק
+function wrapWithMic(textareaEl) {
+  if (!textareaEl || textareaEl.parentNode.classList.contains('mic-wrap')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'mic-wrap';
+  textareaEl.parentNode.insertBefore(wrap, textareaEl);
+  wrap.appendChild(textareaEl);
+  const btn = document.createElement('button');
+  btn.className = 'mic-btn';
+  btn.title = 'דבר לתוך השדה';
+  btn.innerHTML = '🎤';
+  btn.type = 'button';
+  btn.onclick = () => toggleMic(textareaEl, btn);
+  wrap.appendChild(btn);
+}
+
+// עטוף את כל ה-textareas הסטטיים
+function wrapAllTextareas() {
+  document.querySelectorAll('textarea').forEach(ta => wrapWithMic(ta));
+}
+
+// ── INIT ───────────────────────────────────────
+document.getElementById('hf_date').value = new Date().toISOString().split('T')[0];
+loadLocal();
+updateStats();
+renderSectionsGrid();
+updateDots();
+wrapAllTextareas();
+
+// עטוף גם textareas דינמיים (סעיפים, ממצאים) אחרי פתיחה
+const _origBuildSection = buildSectionHTML;
+buildSectionHTML = function(idx) {
+  const html = _origBuildSection(idx);
+  return html;
+};
+// observer לעטוף textareas חדשים
+const micObserver = new MutationObserver(() => {
+  document.querySelectorAll('textarea:not(.mic-observed)').forEach(ta => {
+    ta.classList.add('mic-observed');
+    wrapWithMic(ta);
+  });
+});
+micObserver.observe(document.body, { childList: true, subtree: true });
+</script>
+</body>
+</html>
